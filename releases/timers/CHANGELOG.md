@@ -1,6 +1,6 @@
 # Timers changelog
 
-## [0.46.19] - Unreleased
+## [0.46.19] - 2026-11-29
 
 ### 🛠️ Development
 
