@@ -15,7 +15,8 @@ redesign. The [release scope](docs/design/release-scope.md) preserves legacy
 Timers/Jobs capabilities while deferring additional proposals. The old architecture,
 demo application and release framework are not carried forward.
 
-The current published releases are Timers 0.46.11 and Jobs 0.39.9.
+For released versions and pending changes, see the [Timers changelog](releases/timers/CHANGELOG.md)
+and [Jobs changelog](releases/jobs/CHANGELOG.md).
 Schema 7 replaces Jobs 0.37.9's schema 6.
 Jobs supports Saffron-backed five-field UTC cron, one-shot deadlines, anchored
 fixed-rate intervals and completion-relative recurrence. Schedule support is opt-in via the
@@ -48,8 +49,9 @@ are unchanged. Recorded local evidence does not establish deployment or producti
 ## Development
 
 Rust is pinned to 1.100.0 with Clippy, rustfmt and the `wasm32-unknown-unknown`
-target. Toko Tooling is pinned to 0.46.3 in both Cargo workspaces and installed under
-`vendor/toko-tooling/`, with its checksum receipt at `.toko-tooling.snapshot`.
+target. The [root](Cargo.toml) and [qualification](qualification/Cargo.toml) manifests
+pin Toko Tooling. Its [snapshot receipt](.toko-tooling.snapshot) verifies the installation
+under `vendor/toko-tooling/`.
 Read [the engineering baseline](TOKO-TOOLING.md) and [local instructions](AGENTS.md).
 
 From the repository root, prepare the declared Rust toolchain with rustup, then:

@@ -1,5 +1,16 @@
 # Timers changelog
 
+## [0.46.19] - Unreleased
+
+### 🛠️ Development
+
+- Select IC Platform Runtime and its matching guard 0.23.29 in both
+  workspaces. Qualify the same Runtime with Testkit 0.110.7 in the installed
+  probes and Entropy integration.
+- Adopt Toko Tooling 0.47.0 in both workspaces and the Entropy fixture.
+  Its tool catalog pins ICP CLI 1.9.0 and supports Linux x86-64 and Apple
+  Silicon for ICP CLI workflows.
+
 ## [0.46.18] - 2026-11-26
 
 ### 🛠️ Development
