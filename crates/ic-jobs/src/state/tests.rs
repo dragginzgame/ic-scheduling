@@ -212,7 +212,7 @@ fn bounded_command_sequences_preserve_progress_and_uncertainty() {
                 _ => {
                     let checkpoint = progress.checkpoint().unwrap();
                     let decoded = crate::checkpoint::Checkpoint::new(
-                        checkpoint.version(),
+                        checkpoint.format(),
                         checkpoint.revision(),
                         checkpoint.through(),
                         checkpoint.selected_at(),
@@ -443,24 +443,52 @@ impl State {
 
     fn new(through: u64) -> Self {
         Self::restore(
-            &Checkpoint::new(7, 1, Some(through), None, ControlState::Active, None, None).unwrap(),
+            &Checkpoint::new(
+                Checkpoint::FORMAT,
+                1,
+                Some(through),
+                None,
+                ControlState::Active,
+                None,
+                None,
+            )
+            .unwrap(),
         )
     }
 
     fn unstarted() -> Self {
-        Self::restore(&Checkpoint::new(7, 1, None, None, ControlState::Active, None, None).unwrap())
+        Self::restore(
+            &Checkpoint::new(
+                Checkpoint::FORMAT,
+                1,
+                None,
+                None,
+                ControlState::Active,
+                None,
+                None,
+            )
+            .unwrap(),
+        )
     }
 }
 
 #[test]
 fn planning_preserves_retry_budget_across_unresolved_restoration() {
-    let checkpoint = Checkpoint::new(7, 1, None, None, ControlState::Paused, None, None)
-        .unwrap()
-        .with_unresolved(
-            crate::Attempt::new(1, 10, 2).unwrap(),
-            crate::UnresolvedPhase::Running,
-        )
-        .unwrap();
+    let checkpoint = Checkpoint::new(
+        Checkpoint::FORMAT,
+        1,
+        None,
+        None,
+        ControlState::Paused,
+        None,
+        None,
+    )
+    .unwrap()
+    .with_unresolved(
+        crate::Attempt::new(1, 10, 2).unwrap(),
+        crate::UnresolvedPhase::Running,
+    )
+    .unwrap();
     let mut state = State::from_checkpoint(
         Schedule::once(10),
         Policy::SkipLate {

@@ -2,7 +2,16 @@ use super::*;
 use crate::{Checkpoint, ControlState};
 
 fn progress(revision: u64, through: Option<u64>) -> Checkpoint {
-    Checkpoint::new(7, revision, through, None, ControlState::Paused, None, None).unwrap()
+    Checkpoint::new(
+        Checkpoint::FORMAT,
+        revision,
+        through,
+        None,
+        ControlState::Paused,
+        None,
+        None,
+    )
+    .unwrap()
 }
 
 #[test]
@@ -22,7 +31,7 @@ fn validates_unresolved_identity_and_owner_progress() {
                 record.unresolved().unwrap().0,
                 record.unresolved().unwrap().1
             ),
-            (7, attempt, phase)
+            (1, attempt, phase)
         );
         assert!(record.paused());
         assert_eq!(
@@ -40,15 +49,24 @@ fn validates_unresolved_identity_and_owner_progress() {
         );
     }
     for control in [ControlState::Active, ControlState::Cancelled] {
-        let checkpoint = Checkpoint::new(7, 1, None, None, control, None, None).unwrap();
+        let checkpoint =
+            Checkpoint::new(Checkpoint::FORMAT, 1, None, None, control, None, None).unwrap();
         assert_eq!(
             checkpoint.with_unresolved(attempt, UnresolvedPhase::Running),
             Err(CheckpointError::Progress)
         );
     }
     let retry = crate::retry::RetryProgress::new(0, 1, 10, 20).unwrap();
-    let checkpoint =
-        Checkpoint::new(7, 1, None, None, ControlState::Paused, None, Some(retry)).unwrap();
+    let checkpoint = Checkpoint::new(
+        Checkpoint::FORMAT,
+        1,
+        None,
+        None,
+        ControlState::Paused,
+        None,
+        Some(retry),
+    )
+    .unwrap();
     assert_eq!(
         checkpoint.with_unresolved(attempt, UnresolvedPhase::Uncertain),
         Err(CheckpointError::Progress)
@@ -78,7 +96,7 @@ fn restore_checks_current_definition_budget_and_committed_batch() {
         (2, [0, 10], false),
     ] {
         let checkpoint = Checkpoint::new(
-            7,
+            Checkpoint::FORMAT,
             revision,
             None,
             None,

@@ -249,12 +249,12 @@ pub(super) fn pre_upgrade() -> bool {
             .catch_up()
             .map_or(&[][..], CatchUpProgress::pending);
         assert!(pending.len() <= 2);
-        let mut bytes = b"UNRESOL3".to_vec();
+        let mut bytes = b"UNRESOL4".to_vec();
         for value in [
             u64::from(MODE.with(Cell::get)),
             RUNS.with(Cell::get),
             EDITED.with(Cell::get),
-            u64::from(progress.version()),
+            u64::from_le_bytes(progress.format()),
             progress.revision(),
             u64::from(progress.through().is_some()),
             progress.through().unwrap_or(0),
@@ -281,7 +281,7 @@ pub(super) fn pre_upgrade() -> bool {
 pub(super) fn post_upgrade() -> bool {
     let mut bytes = [0; 168];
     ic0::stable64_read(0, &mut bytes);
-    if &bytes[..8] != b"UNRESOL3" {
+    if &bytes[..8] != b"UNRESOL4" {
         return false;
     }
     let v: [u64; 15] = std::array::from_fn(|i| {
@@ -299,7 +299,7 @@ pub(super) fn post_upgrade() -> bool {
         Some(CatchUpProgress::new(&v[13..13 + usize::try_from(v[12]).unwrap()], v[11]).unwrap())
     };
     let progress = Checkpoint::new(
-        u8::try_from(v[3]).unwrap(),
+        v[3].to_le_bytes(),
         v[4],
         (v[5] == 1).then_some(v[6]),
         None,

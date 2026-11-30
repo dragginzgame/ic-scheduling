@@ -60,16 +60,16 @@ consumer's query-refusal guard, resolving
 The patch preserves the typed refusal before source claim/submission, using the
 public boolean observation without admitting a task or mutating state. Both
 fixture workspaces select Runtime 0.23.29, Types 0.21.6, Protocol 0.3.11 and
-Toko Tooling 0.47.0. The installed probe uses Testkit 0.110.7 and Wire 0.24.6.
+Toko Tooling 0.47.0. The installed probe uses Testkit 0.111.0 and Wire 0.24.6.
 Wire framing now uses root-level `encode` /
 `decode` with an explicit method identity and request/response direction;
 the existing frame IDs, schemas and resource limits are retained. The fixture
-keeps its qualified Wire 0.24 series for this release. Review Wire 0.34.1 during
+keeps its qualified Wire 0.24 series for this release. Review Wire 0.34.2 during
 the next Entropy integration dependency maintenance pass. See the dated
 evidence for the tested selections.
 
 Both direct fixture catalogs and Scheduling's native held-reply graph select
-Protocol 0.3.11. Testkit 0.110.7 admits Protocol `>=0.3.2, <0.4.0`, superseding
+Protocol 0.3.11. Testkit 0.111.0 requires Protocol `^0.3.11`, superseding
 the earlier exact-patch compatibility fix from
 [Tooling #9 — Admit published Protocol 0.2.7 in Testkit's held-reply fixtures](https://github.com/dragginzgame/ic-tooling/issues/9).
 The shared type and runtime singleton boundaries remain qualified independently

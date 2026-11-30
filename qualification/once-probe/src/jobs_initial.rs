@@ -76,7 +76,7 @@ pub extern "C" fn setup() {
             policy,
             ic_jobs::RetryPolicy::NONE,
             Checkpoint::new(
-                7,
+                Checkpoint::FORMAT,
                 1,
                 None,
                 Some(0),

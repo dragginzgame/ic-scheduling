@@ -37,16 +37,16 @@ Pause, resume, edits and terminal cancellation preserve owner precedence.
 Accepted or uncertain effects cannot be cancelled away. Recovery requires an
 exact capability and `Retire` or `RetrySafe` disposition; either leaves work paused.
 
-Jobs 0.38.0 uses schema 7. Jobs 0.37.9 uses schema 6 and a separate
-unresolved-record wrapper; migration to the following checkpoint API is explicit.
-
-Hosts own atomic persistence and the upgrade boundary. Schema 7 checkpoints
+Hosts own atomic persistence and the upgrade boundary. Jobs v1 checkpoints
 preserve settled/queued progress, retries and the latest outcome. Explicit
 unresolved records preserve accepted attempt identity and reconstruct blocked
 in a fresh runtime. Both exports return `Checkpoint`; `unresolved()` identifies
 its optional attempt data and `with_unresolved` validates decoded data. Ordinary
 checkpoint export refuses unresolved work and ordinary `restore` rejects it;
-`restore_unresolved` requires it. Old schemas require explicit host migration.
+`restore_unresolved` requires it. Persist the eight-byte value returned by
+`Checkpoint::format()` and pass the decoded bytes to `Checkpoint::new`.
+The identifier is `ICJOBCK` followed by byte `0x01`. Earlier progress schemas
+and the separate unresolved wrapper from Jobs 0.37.9 require explicit host migration.
 Neither upgrades nor elapsed time authorize replay. Hosts own older outcome
 history and business-effect reconciliation; heap snapshots are not supported.
 

@@ -195,7 +195,7 @@ budget and retry deadline; resume does not reset either. Schedule edits discard
 pending retries but preserve any accepted old attempt's identity until settlement.
 An old revision cannot request retries or advance the new definition's cursor.
 
-Checkpoint schema 7 persists pending retry-safe work through RetryProgress:
+Checkpoint v1 persists pending retry-safe work through RetryProgress:
 scheduled time, consumed-attempt count, last failure/reconciliation time and retry deadline.
 Restore checks the schedule, remaining budget and exact policy-derived deadline
 before admitting a timer. Hosts must atomically retain the matching retry policy.
@@ -233,7 +233,7 @@ before it executes, and future work resumes with the current revision. This
 qualifies that restored-state condition, not a replica clock rollback or heap
 snapshot. See the future-cursor observation in [execution evidence](../evidence/jobs-progress.md).
 
-Checkpoint schema 7 retains the bounded remaining-batch record and represents
+Checkpoint v1 retains the bounded remaining-batch record and represents
 the settled cursor as `Option<u64>`. None means nothing settled; Some(0) means
 timestamp zero has settled. Decoding validates strictly increasing timestamps
 after any settled cursor, the fixed
@@ -242,8 +242,11 @@ timestamp against the schedule and rejects batches incompatible with the policy/
 before timer admission. The host must retain the exact policy and definition
 association. `ControlState` records Active, Paused or Cancelled. Cancelled records
 cannot contain selected work, a remaining batch or a pending retry; they restore inactive without
-evaluating recurrence. Only schema 7 is accepted in this tree. Earlier schemas, including published
-0.37.9 schema 6, require explicit host migration; no automatic migration is provided.
+evaluating recurrence. The host persists the full eight-byte `Checkpoint::format()`
+value and passes the decoded bytes to `Checkpoint::new`. The format identifier
+is `ICJOBCK` followed by byte `0x01`. Prior progress schemas and the independent
+unresolved wrapper v1 from Jobs 0.37.9 require explicit host migration under their
+original record identities.
 
 Timer handles and closures are volatile. Persist versioned job definitions and
 occurrence progress through an explicit host contract; rebind callbacks using
@@ -320,13 +323,13 @@ store its definition, stable job key, policies and record. An earlier export mus
 not be reused after execution changes. Ordinary `checkpoint` still refuses
 unresolved work, preserving conservative hosts' upgrade guards.
 
-Checkpoint schema 7 carries optional unresolved Attempt data
+Checkpoint v1 carries optional unresolved Attempt data
 (revision, scheduled time and one-based number) and the export phase, attached
 with `with_unresolved` and read with `unresolved`. Unresolved progress is paused
 with no independently queued selection/retry. Ordinary `restore` rejects this
 data; `restore_unresolved` requires it. The separate UnresolvedCheckpoint type
 and its nested version are removed. Schema 6 is rejected: hosts migrating old
-records must decode and validate them explicitly using schema 7 constructors. It preserves
+records must decode and validate them explicitly using the v1 constructors. It preserves
 any committed catch-up batch, latest outcome and newer owner revision/cursor.
 Old accepted identity can therefore survive an owner edit without validating it
 against the replacement schedule. Same-revision records must match their schedule,
@@ -341,7 +344,7 @@ reconciliation uses the same live recovery API; changed revisions cannot retry.
 Remote effects remain the owner's reconciliation responsibility. This does not
 support heap snapshots or live cloning.
 
-Checkpoint schema 7 includes an optional latest RecordedOutcome. Decode it with
+Checkpoint v1 includes an optional latest RecordedOutcome. Decode it with
 its validated constructor and attach it through `with_last_outcome`; preserve it
 when encoding either ordinary or unresolved progress. Returned business outcomes
 are distinct from Retired and RetryAuthorized owner dispositions. Observation

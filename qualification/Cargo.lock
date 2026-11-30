@@ -752,9 +752,9 @@ dependencies = [
 
 [[package]]
 name = "ic-metrics"
-version = "0.30.23"
+version = "0.30.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4a660931e647630fa56265b19ca9a83383f9c1c2353226449540d6d4b8ffb490"
+checksum = "31fb8c5ed27d621bbf44e5ebf5667be40aa807c437b62de3386996fdf67688ed"
 
 [[package]]
 name = "ic-platform-protocol"
@@ -792,9 +792,9 @@ dependencies = [
 
 [[package]]
 name = "ic-testkit"
-version = "0.110.7"
+version = "0.111.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5463264da5b8f41e3074e337f995348e08e2d450a380538cd6d75e7e96925167"
+checksum = "5ff89efd9284a1408db549e53ae1068c5dbc6a79f753d953ea20c670508f6176"
 dependencies = [
  "ic-platform-protocol",
  "ic-platform-types",

@@ -27,8 +27,16 @@ fn restoration_validates_checkpoint_before_timer_admission() {
     let identity = ["tests", "once", "restore"];
     let policy = Policy::SkipLate { lateness_ns: 0 };
     let work = |_| async { Outcome::NoWork };
-    let checkpoint =
-        Checkpoint::new(7, 1, None, Some(10), ControlState::Active, None, None).unwrap();
+    let checkpoint = Checkpoint::new(
+        Checkpoint::FORMAT,
+        1,
+        None,
+        Some(10),
+        ControlState::Active,
+        None,
+        None,
+    )
+    .unwrap();
     assert!(matches!(
         restore(
             identity,
@@ -52,10 +60,18 @@ fn restoration_validates_checkpoint_before_timer_admission() {
         Err(Error::Timer(ic_timers::Error::Uninitialized))
     ));
 
-    let unresolved = Checkpoint::new(7, 1, None, None, ControlState::Paused, None, None)
-        .unwrap()
-        .with_unresolved(Attempt::new(1, 10, 1).unwrap(), UnresolvedPhase::Uncertain)
-        .unwrap();
+    let unresolved = Checkpoint::new(
+        Checkpoint::FORMAT,
+        1,
+        None,
+        None,
+        ControlState::Paused,
+        None,
+        None,
+    )
+    .unwrap()
+    .with_unresolved(Attempt::new(1, 10, 1).unwrap(), UnresolvedPhase::Uncertain)
+    .unwrap();
     assert!(matches!(
         restore_unresolved(
             identity,

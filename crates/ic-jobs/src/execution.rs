@@ -131,9 +131,16 @@ where
     Fut: Future<Output = Outcome> + 'static,
 {
     let first = schedule.first_at();
-    let checkpoint =
-        crate::Checkpoint::new(7, 1, None, first, crate::ControlState::Active, None, None)
-            .map_err(|_| Error::Faulted)?;
+    let checkpoint = crate::Checkpoint::new(
+        crate::Checkpoint::FORMAT,
+        1,
+        None,
+        first,
+        crate::ControlState::Active,
+        None,
+        None,
+    )
+    .map_err(|_| Error::Faulted)?;
 
     bind_checkpoint(
         identity,

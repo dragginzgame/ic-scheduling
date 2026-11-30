@@ -17,7 +17,6 @@ demo application and release framework are not carried forward.
 
 For released versions and pending changes, see the [Timers changelog](releases/timers/CHANGELOG.md)
 and [Jobs changelog](releases/jobs/CHANGELOG.md).
-Schema 7 replaces Jobs 0.37.9's schema 6.
 Jobs supports Saffron-backed five-field UTC cron, one-shot deadlines, anchored
 fixed-rate intervals and completion-relative recurrence. Schedule support is opt-in via the
 `calendar` feature. Its separate opt-in `execution` feature provides installed-canister
@@ -150,8 +149,10 @@ deadline, including zero and overdue deadlines; the explicit lateness/catch-up
 policy controls delivery. Bounded catch-up freezes an oldest-first batch and
 discards excess backlog; it does not promise to replay every missed occurrence.
 Cron binding continues to select after current time.
-In Jobs 0.38.0, checkpoint schema 7 distinguishes no settled work from a settled zero timestamp
+Jobs checkpoint v1 distinguishes no settled work from a settled zero timestamp
 and preserves Active, Paused or Cancelled control state plus pending retry budgets.
+Hosts persist the full identifier returned by `Checkpoint::format()` and pass
+it to `Checkpoint::new` when decoding. Existing records require explicit host migration.
 
 `Schedule::once(at_ns)` selects one deadline under the same delivery policies,
 including zero and overdue deadlines. After settlement or lateness skipping it

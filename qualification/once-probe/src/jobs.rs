@@ -345,21 +345,21 @@ pub(super) fn pre_upgrade() -> bool {
         // This fixed host schema owns the every-minute rule; mode records lateness.
         let mode = MODE.with(Cell::get);
         assert!(matches!(mode, 0 | 5), "unsupported fixture definition");
-        let mut bytes = vec![0; 35];
-        bytes[..8].copy_from_slice(b"JOBDATA7");
-        bytes[8] = checkpoint.version();
-        bytes[9..17].copy_from_slice(&checkpoint.revision().to_le_bytes());
-        bytes[17..25].copy_from_slice(
+        let mut bytes = vec![0; 34];
+        bytes[..8].copy_from_slice(b"JOBDATA8");
+        bytes[8..16].copy_from_slice(&checkpoint.revision().to_le_bytes());
+        bytes[16..24].copy_from_slice(
             &checkpoint
                 .through()
                 .expect("cron fixture has settled cursor")
                 .to_le_bytes(),
         );
-        bytes[25..33].copy_from_slice(&checkpoint.selected_at().unwrap_or(0).to_le_bytes());
-        bytes[33] =
+        bytes[24..32].copy_from_slice(&checkpoint.selected_at().unwrap_or(0).to_le_bytes());
+        bytes[32] =
             u8::from(checkpoint.selected_at().is_some()) | (u8::from(checkpoint.paused()) << 1);
-        bytes[34] = mode;
+        bytes[33] = mode;
         super::outcomes::append(checkpoint.last_outcome(), &mut bytes);
+        bytes.extend(checkpoint.format());
         if ic0::stable64_size() == 0 {
             assert_eq!(ic0::stable64_grow(1), Some(0));
         }
@@ -369,24 +369,24 @@ pub(super) fn pre_upgrade() -> bool {
 }
 
 pub(super) fn post_upgrade() -> bool {
-    let mut bytes = [0; 75];
+    let mut bytes = [0; 82];
     ic0::stable64_read(0, &mut bytes);
-    if &bytes[..8] != b"JOBDATA7" {
+    if &bytes[..8] != b"JOBDATA8" {
         return false;
     }
-    assert!(bytes[33] <= 3);
-    assert!(matches!(bytes[34], 0 | 5));
-    MODE.with(|value| value.set(bytes[34]));
-    let selected = u64::from_le_bytes(bytes[25..33].try_into().unwrap());
-    if bytes[33] & 1 == 0 {
+    assert!(bytes[32] <= 3);
+    assert!(matches!(bytes[33], 0 | 5));
+    MODE.with(|value| value.set(bytes[33]));
+    let selected = u64::from_le_bytes(bytes[24..32].try_into().unwrap());
+    if bytes[32] & 1 == 0 {
         assert_eq!(selected, 0);
     }
     let checkpoint = ic_jobs::Checkpoint::new(
-        bytes[8],
-        u64::from_le_bytes(bytes[9..17].try_into().unwrap()),
-        Some(u64::from_le_bytes(bytes[17..25].try_into().unwrap())),
-        (bytes[33] & 1 != 0).then_some(selected),
-        if bytes[33] & 2 != 0 {
+        bytes[74..82].try_into().unwrap(),
+        u64::from_le_bytes(bytes[8..16].try_into().unwrap()),
+        Some(u64::from_le_bytes(bytes[16..24].try_into().unwrap())),
+        (bytes[32] & 1 != 0).then_some(selected),
+        if bytes[32] & 2 != 0 {
             ic_jobs::ControlState::Paused
         } else {
             ic_jobs::ControlState::Active
@@ -395,13 +395,13 @@ pub(super) fn post_upgrade() -> bool {
         None,
     )
     .unwrap();
-    let checkpoint = super::outcomes::restore(checkpoint, &bytes[35..]);
+    let checkpoint = super::outcomes::restore(checkpoint, &bytes[34..74]);
     ic_timers::initialize().unwrap();
     let job = ic_jobs::restore(
         ["jobs", "probe", "work"],
         Schedule::parse("* * * * *").unwrap(),
         ic_jobs::Policy::SkipLate {
-            lateness_ns: if bytes[34] == 5 { 0 } else { u64::MAX },
+            lateness_ns: if bytes[33] == 5 { 0 } else { u64::MAX },
         },
         ic_jobs::RetryPolicy::NONE,
         checkpoint,
@@ -421,7 +421,7 @@ pub(super) fn post_upgrade() -> bool {
 pub extern "C" fn invalid_restore() {
     ic_timers::initialize().unwrap();
     let checkpoint = ic_jobs::Checkpoint::new(
-        7,
+        ic_jobs::Checkpoint::FORMAT,
         1,
         Some(0),
         Some(1),
@@ -472,7 +472,7 @@ pub extern "C" fn invalid_restore() {
         ),
     ] {
         let checkpoint = ic_jobs::Checkpoint::new(
-            7,
+            ic_jobs::Checkpoint::FORMAT,
             1,
             Some(0),
             Some(pending[0]),

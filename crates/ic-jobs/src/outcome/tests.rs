@@ -22,7 +22,7 @@ fn result_observation_is_validated_and_retained_without_replay_authority() {
             (attempt, result, 20)
         );
         let checkpoint = crate::checkpoint::Checkpoint::new(
-            7,
+            crate::checkpoint::Checkpoint::FORMAT,
             2,
             Some(100),
             None,

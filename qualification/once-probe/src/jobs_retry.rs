@@ -271,9 +271,9 @@ pub(super) fn pre_upgrade() -> bool {
             .retry()
             .expect("fixture upgrades pending retries");
         let last = LAST.with(Cell::get);
-        let mut bytes = b"JOBRETR2".to_vec();
+        let mut bytes = b"JOBRETR3".to_vec();
         for value in [
-            u64::from(checkpoint.version()),
+            u64::from_le_bytes(checkpoint.format()),
             u64::from(MODE.with(Cell::get)),
             RUNS.with(Cell::get),
             last[0],
@@ -301,7 +301,7 @@ pub(super) fn pre_upgrade() -> bool {
 pub(super) fn post_upgrade() -> bool {
     let mut bytes = [0; 152];
     ic0::stable64_read(0, &mut bytes);
-    if &bytes[..8] != b"JOBRETR2" {
+    if &bytes[..8] != b"JOBRETR3" {
         return false;
     }
     let v: [u64; 13] = std::array::from_fn(|i| {
@@ -312,7 +312,7 @@ pub(super) fn post_upgrade() -> bool {
     RUNS.with(|value| value.set(v[2]));
     LAST.with(|value| value.set([v[3], v[4], v[5], v[6]]));
     let checkpoint = Checkpoint::new(
-        u8::try_from(v[0]).unwrap(),
+        v[0].to_le_bytes(),
         v[7],
         None,
         (v[8] == 0).then_some(v[9]),

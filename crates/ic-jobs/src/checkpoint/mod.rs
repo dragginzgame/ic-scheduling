@@ -75,6 +75,13 @@ impl CatchUpProgress {
     }
 }
 impl Checkpoint {
+    /// Record identifier and schema version to persist with host-encoded progress.
+    ///
+    /// The first seven bytes identify the unified Jobs checkpoint and the final
+    /// byte is its version. Persist all eight bytes and pass the decoded value to
+    /// [`Self::new`]. Earlier progress and unresolved records require host migration.
+    pub const FORMAT: [u8; 8] = *b"ICJOBCK\x01";
+
     /// Validate the definition-dependent part before the adapter admits a timer.
     /// Batch age was frozen at selection; do not reapply it during restoration.
     pub(crate) fn matches_definition(
@@ -144,12 +151,12 @@ impl Checkpoint {
 
     /// Validate decoded progress before any timer binding is created.
     /// # Errors
-    /// Rejects unsupported schemas, revision zero, selected work while paused,
+    /// Rejects unsupported record identifiers or versions, revision zero, selected work while paused,
     /// a selected occurrence at/before settled progress, or a batch inconsistent
-    /// with the cursor/selection. Schema 7 includes pending retry identity and an optional latest outcome,
+    /// with the cursor/selection. Version 1 includes pending retry identity and an optional latest outcome,
     /// alongside consumed attempts and deadline. Cancellation cannot retain pending work.
     pub fn new(
-        version: u8,
+        format: [u8; 8],
         revision: u64,
         through: Option<u64>,
         selected_at: Option<u64>,
@@ -157,7 +164,7 @@ impl Checkpoint {
         catch_up: Option<CatchUpProgress>,
         retry: Option<crate::retry::RetryProgress>,
     ) -> Result<Self, CheckpointError> {
-        if version != 7 {
+        if format != Self::FORMAT {
             return Err(CheckpointError::Version);
         }
         if revision == 0
@@ -229,10 +236,16 @@ impl Checkpoint {
         self.unresolved
     }
 
-    /// Progress schema version for the host's encoded record.
+    /// Full record identifier and version for the host's encoded record.
+    #[must_use]
+    pub const fn format(&self) -> [u8; 8] {
+        Self::FORMAT
+    }
+
+    /// Numeric version of the current record format.
     #[must_use]
     pub const fn version(&self) -> u8 {
-        7
+        Self::FORMAT[7]
     }
 
     /// Preserved schedule revision.

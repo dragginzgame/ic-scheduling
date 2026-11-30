@@ -54,7 +54,7 @@ pub extern "C" fn setup() {
         },
         ic_jobs::RetryPolicy::NONE,
         Checkpoint::new(
-            7,
+            Checkpoint::FORMAT,
             u64::MAX,
             Some(system::time()),
             None,
@@ -82,7 +82,7 @@ pub extern "C" fn setup() {
         },
         ic_jobs::RetryPolicy::NONE,
         Checkpoint::new(
-            7,
+            Checkpoint::FORMAT,
             1,
             Some(u64::MAX),
             None,
@@ -230,7 +230,7 @@ pub extern "C" fn ahead_setup() {
             policy,
             ic_jobs::RetryPolicy::NONE,
             Checkpoint::new(
-                7,
+                Checkpoint::FORMAT,
                 7,
                 Some(through),
                 None,

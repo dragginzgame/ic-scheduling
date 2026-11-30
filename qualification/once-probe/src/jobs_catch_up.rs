@@ -195,7 +195,7 @@ pub(super) fn pre_upgrade() -> bool {
         let pending = checkpoint
             .catch_up()
             .map_or(&[][..], CatchUpProgress::pending);
-        let mut bytes = b"CATCHUP5".to_vec();
+        let mut bytes = b"CATCHUP6".to_vec();
         bytes.extend([
             mode,
             u8::from(checkpoint.paused()),
@@ -224,6 +224,7 @@ pub(super) fn pre_upgrade() -> bool {
             }
         });
         super::outcomes::append(checkpoint.last_outcome(), &mut bytes);
+        bytes.extend(checkpoint.format());
         assert!(bytes.len() <= 1024);
         bytes.resize(1024, 0);
         if ic0::stable64_size() == 0 {
@@ -237,7 +238,7 @@ pub(super) fn pre_upgrade() -> bool {
 pub(super) fn post_upgrade() -> bool {
     let mut bytes = [0; 1024];
     ic0::stable64_read(0, &mut bytes);
-    if &bytes[..8] != b"CATCHUP5" {
+    if &bytes[..8] != b"CATCHUP6" {
         return false;
     }
     assert!(matches!(bytes[8], 0 | 2 | 7) && bytes[9] <= 1 && bytes[11] <= 1 && bytes[12] <= 64);
@@ -266,7 +267,7 @@ pub(super) fn post_upgrade() -> bool {
     assert!(count <= 32);
     LOG.with(|log| *log.borrow_mut() = (0..count).map(|_| read(&bytes, &mut offset)).collect());
     let checkpoint = Checkpoint::new(
-        7,
+        bytes[offset + 40..offset + 48].try_into().unwrap(),
         revision,
         Some(through),
         (bytes[11] != 0).then_some(selected),

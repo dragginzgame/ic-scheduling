@@ -1,5 +1,22 @@
 # Jobs changelog
 
+## [0.40.0] - Unreleased
+
+### 🔧 Changed
+
+- **Breaking:** Adopt the unified Jobs checkpoint v1 format for ordinary and
+  unresolved records. Hosts persist the eight-byte `Checkpoint::format()` value
+  and supply it to `Checkpoint::new` during restore. The `ICJOBCK` identifier
+  distinguishes the format from the historical unresolved wrapper v1. Migrate
+  existing records explicitly at the host upgrade boundary. Retry budgets,
+  deadlines, terminal cancellation, and unresolved recovery retain their semantics.
+  [Scheduling #7](https://github.com/dragginzgame/ic-scheduling/issues/7)
+
+### 🧪 Testing
+
+- Use Testkit 0.111.0 in the qualification workspace and pinned Entropy fixture.
+- Select Metrics 0.30.25 in both workspace locks.
+
 ## [0.39.16] - 2026-11-29
 
 ### 🛠️ Development

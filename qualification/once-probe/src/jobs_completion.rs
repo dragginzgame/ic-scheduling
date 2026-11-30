@@ -87,7 +87,16 @@ pub extern "C" fn setup() {
             schedule(),
             policy(),
             ic_jobs::RetryPolicy::NONE,
-            Checkpoint::new(7, 1, None, None, ControlState::Paused, Some(pending), None).unwrap(),
+            Checkpoint::new(
+                Checkpoint::FORMAT,
+                1,
+                None,
+                None,
+                ControlState::Paused,
+                Some(pending),
+                None,
+            )
+            .unwrap(),
             work,
         )
     } else {
@@ -233,7 +242,7 @@ pub(super) fn pre_upgrade() -> bool {
         );
         let mode = MODE.with(Cell::get);
         assert!(matches!(mode, 0 | 1 | 7..=10));
-        let mut bytes = b"JOBSCMP4".to_vec();
+        let mut bytes = b"JOBSCMP5".to_vec();
         for value in [
             u64::from(mode),
             RUNS.with(Cell::get),
@@ -250,6 +259,7 @@ pub(super) fn pre_upgrade() -> bool {
             bytes.extend(value.to_le_bytes());
         }
         super::outcomes::append(checkpoint.last_outcome(), &mut bytes);
+        bytes.extend(checkpoint.format());
         if ic0::stable64_size() == 0 {
             assert_eq!(ic0::stable64_grow(1), Some(0));
         }
@@ -259,9 +269,9 @@ pub(super) fn pre_upgrade() -> bool {
 }
 
 pub(super) fn post_upgrade() -> bool {
-    let mut bytes = [0; 104];
+    let mut bytes = [0; 112];
     ic0::stable64_read(0, &mut bytes);
-    if &bytes[..8] != b"JOBSCMP4" {
+    if &bytes[..8] != b"JOBSCMP5" {
         return false;
     }
     let values: [u64; 7] = std::array::from_fn(|i| {
@@ -283,7 +293,7 @@ pub(super) fn post_upgrade() -> bool {
         assert_eq!(values[3], 0);
     }
     let checkpoint = Checkpoint::new(
-        7,
+        bytes[104..112].try_into().unwrap(),
         1,
         (values[6] == 1).then_some(values[3]),
         (control == ControlState::Active).then_some(values[4]),
@@ -292,7 +302,7 @@ pub(super) fn post_upgrade() -> bool {
         None,
     )
     .unwrap();
-    let checkpoint = super::outcomes::restore(checkpoint, &bytes[64..]);
+    let checkpoint = super::outcomes::restore(checkpoint, &bytes[64..104]);
     ic_timers::initialize().unwrap();
     let job = ic_jobs::restore(
         ["completion", "jobs", "work"],
