@@ -7,6 +7,20 @@
 mod tests;
 
 pub(super) use crate::OnceDemand as Demand;
+use crate::{Error, OnceRetryError, OnceRetryStatus, retry::RetryPlan};
+use std::num::NonZeroU32;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Next {
+    Demand(Demand),
+    Retry(u64),
+}
+
+impl From<Demand> for Next {
+    fn from(value: Demand) -> Self {
+        Self::Demand(value)
+    }
+}
 
 ///
 /// Ticket
@@ -71,16 +85,18 @@ pub(super) struct OnceState {
     state: State,
     ticket: Option<Ticket>,
     retry_at: u64,
+    retries: Option<Box<RetryPlan>>,
     ticket_counter: u64,
     attempt_counter: u64,
 }
 
 impl OnceState {
-    pub(super) const fn new() -> Self {
+    pub(super) fn new(retries: Option<RetryPlan>) -> Self {
         Self {
             state: State::Inactive,
             ticket: None,
             retry_at: 0,
+            retries: retries.map(Box::new),
             ticket_counter: 0,
             attempt_counter: 0,
         }
@@ -103,13 +119,55 @@ impl OnceState {
 
                 Ok(())
             }
-            State::Armed(at) if demand == Demand::At(*at) => Ok(()),
+            State::Armed(at)
+                if demand == Demand::At(*at)
+                    && self.retries.as_ref().is_none_or(|plan| plan.failed == 0) =>
+            {
+                Ok(())
+            }
             State::Inactive | State::Armed(_) => {
+                self.reset_retries();
                 self.apply(demand);
 
                 Ok(())
             }
         }
+    }
+
+    pub(super) fn retry_status(&self) -> Option<OnceRetryStatus> {
+        let plan = self.retries.as_ref()?;
+        Some(match self.state {
+            State::Armed(at) => plan
+                .pending()
+                .map_or(OnceRetryStatus::Idle, |failed_attempts| {
+                    OnceRetryStatus::Pending {
+                        failed_attempts,
+                        at,
+                    }
+                }),
+            State::Inactive if plan.exhausted() => OnceRetryStatus::Exhausted,
+            _ => OnceRetryStatus::Idle,
+        })
+    }
+
+    pub(super) fn restore_retry(
+        &mut self,
+        failed_attempts: NonZeroU32,
+        at: u64,
+    ) -> Result<(), OnceRetryError> {
+        match self.state {
+            State::RecoveryRequired(_) => return Err(Error::RecoveryRequired.into()),
+            State::Faulted => return Err(Error::Faulted.into()),
+            State::Inactive if self.attempt_counter == 0 => {}
+            _ => return Err(Error::Busy.into()),
+        }
+        self.retries
+            .as_mut()
+            .ok_or(OnceRetryError::InvalidProgress)?
+            .restore(failed_attempts)?;
+        self.apply(Demand::At(at));
+
+        Ok(())
     }
 
     pub(super) fn has_ticket(&self, ticket: Ticket) -> bool {
@@ -180,10 +238,21 @@ impl OnceState {
     }
 
     /// Settle exactly the current attempt; a stale completion has no authority.
-    pub(super) fn complete(&mut self, accepted: Attempt, next: Demand) -> bool {
+    pub(super) fn complete(&mut self, accepted: Attempt, next: impl Into<Next>) -> bool {
         match self.state {
             State::Running { attempt, owner } if attempt == accepted => {
-                self.apply(owner.unwrap_or(next));
+                let next = match owner.map_or_else(|| next.into(), Next::Demand) {
+                    Next::Demand(demand) => {
+                        self.reset_retries();
+                        demand
+                    }
+                    Next::Retry(now) => self
+                        .retries
+                        .as_mut()
+                        .and_then(|plan| plan.next(now))
+                        .map_or(Demand::Inactive, Demand::At),
+                };
+                self.apply(next);
 
                 true
             }
@@ -208,9 +277,16 @@ impl OnceState {
         if self.state != State::RecoveryRequired(token) {
             return Err(ControlError::StaleRecovery);
         }
+        self.reset_retries();
         self.apply(demand);
 
         Ok(())
+    }
+
+    fn reset_retries(&mut self) {
+        if let Some(plan) = &mut self.retries {
+            plan.failed = 0;
+        }
     }
 
     fn apply(&mut self, demand: Demand) {

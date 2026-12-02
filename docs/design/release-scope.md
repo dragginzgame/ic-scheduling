@@ -76,6 +76,7 @@ Evidence is the clean local legacy Scheduling checkout at
 | Pause/resume, reschedule and pending cancellation | Implemented; 0.37.8 adds terminal cancellation with checkpoint reconstruction and unsettled-work refusal |
 | Durable attempt correlation and recorded outcomes | Attempt identifies revision/time/number; schema 7 retains the latest normal result or recovery disposition |
 | Completion-relative timer recurrence | `OnceNext::After` added in 0.45.7 through the existing Once provider; no separate registration family |
+| Once business retry policy | Opt-in fixed delay, capped doubling and bounded jitter for explicit retry-safe returns. Hosts own pending intent and upgrade persistence. [Scheduling #9](https://github.com/dragginzgame/ic-scheduling/issues/9) |
 | Legacy transient timers and explicit removal | Implemented with checked incarnations, unsettled-work refusal and installed capture-lifetime checks |
 | Legacy inventory/failure diagnostics | Bounded sorted inventory and declaration failure observations implemented behind metrics, without control authority |
 | Named zones, seconds cron, holiday calendars, parallel runs per job | Additional proposals, not legacy requirements; defer |

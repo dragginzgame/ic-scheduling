@@ -3,15 +3,17 @@
 #[cfg(feature = "metrics")]
 use crate::metrics::Event;
 use crate::{
+    Observation, OnceRetryError, OnceRetryOutcome, OnceRetryPolicy, OnceRetryStatus,
     api::{Error, Lifetime, OnceDemand, OnceNext, OnceResult, WatchdogDemand, WatchdogResult},
     bindings::{Bindings, Handle, RecoveryKey},
-    engine::{Demand, State},
+    engine::{Demand, Next, State},
+    retry::RetryPlan,
 };
 use ic_platform_runtime::system;
 use std::{
     cell::{Cell, RefCell},
     future::Future,
-    num::NonZeroU64,
+    num::{NonZeroU32, NonZeroU64},
     rc::{Rc, Weak},
 };
 
@@ -151,20 +153,10 @@ where
     F: FnMut() -> Fut + 'static,
     Fut: Future<Output = OnceResult> + 'static,
 {
-    let runtime = runtime()?;
-    runtime.check()?;
-    #[cfg(feature = "metrics")]
-    let metrics = Rc::clone(&runtime.metrics);
-    let handle = runtime.bindings.bind(identity, lifetime, move || {
-        #[cfg(feature = "metrics")]
-        metrics.record(Event::Accepted);
+    bind_once_work(identity, lifetime, None, move || {
         let future = work();
-        #[cfg(feature = "metrics")]
-        let metrics = Rc::clone(&metrics);
         async move {
             let result = future.await;
-            #[cfg(feature = "metrics")]
-            metrics.record(Event::Returned(result.observation));
             let next = match result.next {
                 OnceNext::Stop => Demand::Inactive,
                 OnceNext::At(at) => Demand::At(at),
@@ -172,9 +164,80 @@ where
                     .checked_add(delay.get())
                     .map_or(Demand::Inactive, Demand::At),
             };
-            (next, result.observation)
+            (Next::Demand(next), result.observation)
         }
-    })?;
+    })
+}
+
+/// Bind a Once callback with an opt-in retry policy. Set the first deadline
+/// separately with [`Once::set`]. An owner command supersedes retry progress.
+/// A trap still requires explicit reconciliation through [`Once::recover`].
+///
+/// # Errors
+/// Returns an invalid policy error for unsupported delays, or the timer
+/// admission errors documented by [`bind_once`].
+pub fn bind_once_with_retry<F, Fut>(
+    identity: [&str; 3],
+    lifetime: Lifetime,
+    policy: OnceRetryPolicy,
+    mut work: F,
+) -> Result<Once, OnceRetryError>
+where
+    F: FnMut() -> Fut + 'static,
+    Fut: Future<Output = OnceRetryOutcome> + 'static,
+{
+    let plan = RetryPlan::new(policy)?;
+    Ok(bind_once_work(identity, lifetime, Some(plan), move || {
+        let future = work();
+        async move {
+            let (next, observation) = match future.await {
+                OnceRetryOutcome::Success => (Next::Demand(Demand::Inactive), Observation::Success),
+                OnceRetryOutcome::NoWork => (Next::Demand(Demand::Inactive), Observation::NoWork),
+                OnceRetryOutcome::ExpectedFailure => {
+                    (Next::Demand(Demand::Inactive), Observation::ExpectedFailure)
+                }
+                OnceRetryOutcome::RetrySafeFailure => {
+                    (Next::Retry(system::time()), Observation::ExpectedFailure)
+                }
+            };
+            (next, observation)
+        }
+    })?)
+}
+
+fn bind_once_work<F, Fut>(
+    identity: [&str; 3],
+    lifetime: Lifetime,
+    retries: Option<RetryPlan>,
+    mut work: F,
+) -> Result<Once, Error>
+where
+    F: FnMut() -> Fut + 'static,
+    Fut: Future<Output = (Next, Observation)> + 'static,
+{
+    let runtime = runtime()?;
+    runtime.check()?;
+    let retries = retries.map(|mut plan| {
+        plan.seed(system::canister_self().as_slice(), identity);
+        plan
+    });
+    #[cfg(feature = "metrics")]
+    let metrics = Rc::clone(&runtime.metrics);
+    let handle = runtime
+        .bindings
+        .bind_once(identity, lifetime, retries, move || {
+            #[cfg(feature = "metrics")]
+            metrics.record(Event::Accepted);
+            let future = work();
+            #[cfg(feature = "metrics")]
+            let metrics = Rc::clone(&metrics);
+            async move {
+                let (next, observation) = future.await;
+                #[cfg(feature = "metrics")]
+                metrics.record(Event::Returned(observation));
+                (next, observation)
+            }
+        })?;
 
     Ok(Once {
         runtime: Rc::downgrade(&runtime),
@@ -201,6 +264,8 @@ impl Once {
     }
 
     /// Change eligibility; never invokes work inline. A provider failure is terminal.
+    /// For a retry policy, a new owner demand starts a fresh retry sequence, even
+    /// when its deadline equals an outstanding retry deadline.
     /// # Errors
     /// Returns stale authority, recovery-required or provider/counter fault.
     pub fn set(&self, demand: OnceDemand) -> Result<(), Error> {
@@ -229,6 +294,37 @@ impl Once {
                 self.handle.recovery()?.ok_or(Error::StaleRecovery)?,
             )),
         })
+    }
+
+    /// Observe settled retry progress. Returns None for a timer without a policy.
+    /// Inspect [`Once::status`] first when deciding whether an upgrade is safe.
+    /// Use [`Lifetime::Retained`] to observe exhaustion after the sequence stops.
+    ///
+    /// # Errors
+    /// Returns stale authority or a terminal provider fault.
+    pub fn retry_status(&self) -> Result<Option<OnceRetryStatus>, Error> {
+        self.runtime()?.check()?;
+        Ok(self.handle.with_state(|state| state.retry_status())?)
+    }
+
+    /// Restore pending progress on a fresh inactive declaration with the
+    /// matching policy, callback and logical work. Retains the saved absolute
+    /// deadline, including jitter. An overdue deadline is immediately eligible.
+    ///
+    /// # Errors
+    /// Rejects absent policies, exhausted budgets, armed or already-used
+    /// declarations, unresolved work, and stale or faulted providers.
+    pub fn restore_retry(
+        &self,
+        failed_attempts: NonZeroU32,
+        at: u64,
+    ) -> Result<(), OnceRetryError> {
+        let runtime = self.runtime()?;
+        runtime.check()?;
+        self.handle
+            .with_state(|state| state.restore_retry(failed_attempts, at))
+            .map_err(Error::from)??;
+        Ok(runtime.arm()?)
     }
 
     /// Clear only the current recovery barrier after owner reconciliation.

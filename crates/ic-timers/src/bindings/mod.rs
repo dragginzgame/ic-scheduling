@@ -16,10 +16,13 @@ use std::{
 
 use ic_platform_runtime::call::{Outcome, RejectCode};
 
-use crate::engine::{Attempt, ControlError, Demand, OnceState, Recovery, State, Ticket};
+use crate::{
+    engine::{Attempt, ControlError, Demand, Next, OnceState, Recovery, State, Ticket},
+    retry::RetryPlan,
+};
 
 pub(super) const CAPACITY: usize = 64;
-type WorkFuture = Pin<Box<dyn Future<Output = (Demand, crate::Observation)>>>;
+type WorkFuture = Pin<Box<dyn Future<Output = (Next, crate::Observation)>>>;
 type Factory = Rc<RefCell<dyn FnMut() -> WorkFuture>>;
 
 #[derive(Debug, Eq, PartialEq)]
@@ -181,21 +184,36 @@ impl Bindings {
         })))
     }
 
+    #[cfg(test)]
     pub(super) fn bind<F, Fut>(
         &self,
         identity: [&str; 3],
         lifetime: crate::Lifetime,
+        work: F,
+    ) -> Result<Handle, Error>
+    where
+        F: FnMut() -> Fut + 'static,
+        Fut: Future<Output = (Next, crate::Observation)> + 'static,
+    {
+        self.bind_once(identity, lifetime, None, work)
+    }
+
+    pub(super) fn bind_once<F, Fut>(
+        &self,
+        identity: [&str; 3],
+        lifetime: crate::Lifetime,
+        retries: Option<RetryPlan>,
         mut work: F,
     ) -> Result<Handle, Error>
     where
         F: FnMut() -> Fut + 'static,
-        Fut: Future<Output = (Demand, crate::Observation)> + 'static,
+        Fut: Future<Output = (Next, crate::Observation)> + 'static,
     {
         self.insert(
             identity,
             lifetime,
             Kind::Once {
-                state: OnceState::new(),
+                state: OnceState::new(retries),
                 factory: Rc::new(RefCell::new(move || -> WorkFuture { Box::pin(work()) })),
             },
         )
@@ -490,7 +508,7 @@ impl Handle {
         Ok(())
     }
 
-    fn with_state<T>(&self, f: impl FnOnce(&mut OnceState) -> T) -> Result<T, Error> {
+    pub(super) fn with_state<T>(&self, f: impl FnOnce(&mut OnceState) -> T) -> Result<T, Error> {
         let table = self.table.upgrade().ok_or(Error::StaleAuthority)?;
         let mut table = table.borrow_mut();
         let entry = table.entry(self.slot, self.incarnation)?;
@@ -538,7 +556,7 @@ impl Handle {
 impl Accepted {
     pub(super) fn complete(
         &self,
-        next: Demand,
+        next: impl Into<Next>,
         _observation: crate::Observation,
     ) -> Result<bool, Error> {
         let _owner = self.table.upgrade().ok_or(Error::StaleAuthority)?;

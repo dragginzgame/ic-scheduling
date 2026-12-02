@@ -1,5 +1,15 @@
 # Timers changelog
 
+## [0.46.21] - Unreleased
+
+### ✨ Added
+
+- Declare fixed-delay or capped-doubling retries on a Once timer with
+  `bind_once_with_retry`. Optional bounded jitter works with either rule.
+  Callbacks opt in to a retry by returning `RetrySafeFailure`. Hosts can observe
+  exhaustion and restore a pending retry's deadline and consumed attempt count.
+  [Scheduling #9](https://github.com/dragginzgame/ic-scheduling/issues/9)
+
 ## [0.46.20] - 2026-12-02
 
 ### 🛠️ Development

@@ -59,7 +59,7 @@ fn binding_retains_original_and_rejected_captures_drop_outside_borrow() {
         future
             .as_mut()
             .poll(&mut Context::from_waker(Waker::noop())),
-        Poll::Ready((Demand::Inactive, crate::Observation::Success))
+        Poll::Ready((Demand::Inactive.into(), crate::Observation::Success))
     );
     assert!(
         accepted
@@ -88,7 +88,7 @@ fn consumer_factory_poll_and_drop_can_reenter() {
                     handle.set(Demand::At(20)).unwrap();
                     pending::<()>().await;
                     drop(guard);
-                    (Demand::Inactive, crate::Observation::Success)
+                    (Demand::Inactive.into(), crate::Observation::Success)
                 }
             })
             .unwrap(),
@@ -426,8 +426,8 @@ fn transient_completion_removes_once_and_incarnations_never_wrap() {
 
 fn ready(
     demand: crate::engine::Demand,
-) -> std::future::Ready<(crate::engine::Demand, crate::Observation)> {
-    std::future::ready((demand, crate::Observation::Success))
+) -> std::future::Ready<(crate::engine::Next, crate::Observation)> {
+    std::future::ready((demand.into(), crate::Observation::Success))
 }
 
 #[cfg(feature = "metrics")]

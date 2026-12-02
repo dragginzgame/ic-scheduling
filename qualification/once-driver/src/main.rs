@@ -16,6 +16,7 @@ mod lifecycle;
 mod lifetimes;
 mod metrics;
 mod metrics_cost;
+mod once_retry;
 mod pressure;
 mod refusal;
 mod retention;
@@ -48,6 +49,7 @@ async fn run() {
         arg,
         "--after-completion"
             | "--runtime-core"
+            | "--once-retry"
             | "--refusal"
             | "--jobs-behavior"
             | "--jobs-initial"
@@ -72,7 +74,9 @@ async fn run() {
     }
     let external = pic.create_canister().await;
     if focused.is_some() && focused.as_deref() != Some("--runtime-core") {
-        if focused.as_deref() == Some("--jobs-behavior") {
+        if focused.as_deref() == Some("--once-retry") {
+            once_retry::check(&pic, &wasm, external).await;
+        } else if focused.as_deref() == Some("--jobs-behavior") {
             jobs::check(&pic, &wasm, external).await;
         } else if focused.as_deref() == Some("--refusal") {
             refusal::check(&pic, &wasm, external).await;
@@ -195,6 +199,7 @@ async fn run() {
     }
     pressure::check(&pic, &wasm, external).await;
     after_completion::check(&pic, &wasm, external).await;
+    once_retry::check(&pic, &wasm, external).await;
     metrics::check(&pic, &wasm, external).await;
     lifecycle::check(&pic, &wasm, external).await;
     refusal::check(&pic, &wasm, external).await;

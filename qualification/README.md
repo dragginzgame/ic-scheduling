@@ -150,6 +150,12 @@ This selection advances time during a callback's sequence of real self-calls,
 then checks completion-relative deadlines, owner override, overflow, Stop and
 initial/post-await trap barriers. The aggregate `make check-once` includes it.
 
+Use `--once-retry` with the same probe and driver to check fixed delay, bounded
+jitter, capped doubling, budget exhaustion, owner rearming and the trap barrier.
+The fixture upgrades with a pending retry and restores its original deadline
+and consumed count before continuing. The aggregate `make check-once` includes
+this check.
+
 Using `--jobs-initial` instead selects fixed-rate initial-deadline checks plus
 the affected Jobs checkpoint lifecycle, downtime and catch-up upgrade cases.
 It covers zero, overdue and future admission, both delivery policies, unstarted

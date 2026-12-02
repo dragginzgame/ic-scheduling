@@ -13,6 +13,7 @@ mod jobs_unresolved;
 mod lifecycle;
 mod lifetimes;
 mod metrics;
+mod once_retry;
 mod outcomes;
 mod pressure;
 mod refusal;

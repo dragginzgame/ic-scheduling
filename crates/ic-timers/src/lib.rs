@@ -25,6 +25,7 @@ mod engine;
 )]
 mod metrics;
 mod provider;
+mod retry;
 // Transport requires the IC global timer and the executor's IC entry roots.
 #[cfg(target_arch = "wasm32")]
 mod transport;
@@ -46,5 +47,9 @@ pub use {
 };
 
 pub use provider::{
-    Once, OnceStatus, RecoveryToken, Watchdog, WatchdogStatus, bind_once, bind_watchdog, initialize,
+    Once, OnceStatus, RecoveryToken, Watchdog, WatchdogStatus, bind_once, bind_once_with_retry,
+    bind_watchdog, initialize,
+};
+pub use retry::{
+    OnceRetryError, OnceRetryOutcome, OnceRetryPolicy, OnceRetryStatus, RetryBackoff, RetryJitter,
 };

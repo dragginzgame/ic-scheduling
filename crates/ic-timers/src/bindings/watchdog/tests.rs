@@ -181,6 +181,6 @@ fn removal_invalidates_pending_watchdog_and_waits_for_settlement() {
 
 fn ready(
     demand: crate::engine::Demand,
-) -> std::future::Ready<(crate::engine::Demand, crate::Observation)> {
-    std::future::ready((demand, crate::Observation::Success))
+) -> std::future::Ready<(crate::engine::Next, crate::Observation)> {
+    std::future::ready((demand.into(), crate::Observation::Success))
 }

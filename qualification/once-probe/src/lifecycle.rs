@@ -62,6 +62,9 @@ pub extern "C" fn init() {
 #[expect(unsafe_code, reason = "qualification owns this lifecycle hook")]
 #[unsafe(export_name = "canister_pre_upgrade")]
 pub extern "C" fn pre_upgrade() {
+    if super::once_retry::pre_upgrade() {
+        return;
+    }
     if super::jobs_unresolved::pre_upgrade() {
         return;
     }
@@ -98,6 +101,9 @@ pub extern "C" fn pre_upgrade() {
 #[expect(unsafe_code, reason = "qualification owns this lifecycle hook")]
 #[unsafe(export_name = "canister_post_upgrade")]
 pub extern "C" fn post_upgrade() {
+    if super::once_retry::post_upgrade() {
+        return;
+    }
     if super::jobs_unresolved::post_upgrade() {
         return;
     }

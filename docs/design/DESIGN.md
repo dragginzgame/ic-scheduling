@@ -235,7 +235,8 @@ for the event boundaries, overflow behavior and remaining measurement limits.
 # 9 Deletions and controlled reuse
 
 Keep job scheduling and retry policy in Jobs. Timers supports completion-relative
-`OnceNext::After`, explicit lifetimes/removal, immediate watchdog demand through
+`OnceNext::After`, opt-in Once backoff for normally returned retry-safe
+failures, explicit lifetimes/removal, immediate watchdog demand through
 `At`, and optional bounded inventory/failure observations. These preserve accepted
 legacy capabilities without recreating separate registration families. Do not add
 public callback-control contexts, paired memory histories or generic registry effects.
