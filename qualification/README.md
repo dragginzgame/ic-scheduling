@@ -11,8 +11,8 @@ boundary. The lock selects Testkit 0.111.0 and PocketIC client 16.1.0. The prepa
 Testkit 0.111.0's held-reply feature requires Protocol `^0.3.11`. An earlier
 adoption selected 0.3.5, completing the migration beyond
 [Tooling #9 — Admit published Protocol 0.2.7 in Testkit's held-reply fixtures](https://github.com/dragginzgame/ic-tooling/issues/9).
-The current qualification lock selects Runtime and guard 0.23.29, Types 0.21.6,
-Protocol 0.3.11 and optional Metrics 0.30.25. Types and Testkit use compatible
+The current qualification lock selects Runtime and guard 0.23.31, Types 0.21.6,
+Protocol 0.3.12 and optional Metrics 0.30.26. Types and Testkit use compatible
 requirements. Runtime owns its exact singleton guard. Testkit's Protocol error
 type remains inside private qualification.
 
@@ -91,10 +91,9 @@ The installed suite also checks [full-table capture retention](../docs/evidence/
 maximum-length identities, retained payloads through repeated demand changes,
 reentrant destruction of rejected captures and release of settled async attempts.
 
-[Entropy integration](entropy-integration/README.md) stages a pinned, read-only
-consumer checkout, applies a small timer migration and runs its existing native,
-Wasm and installed checks against local Timers. It does not adopt
-the migration in Entropy or duplicate its maintained test suite.
+[Entropy integration](entropy-integration/README.md) stages a pinned Entropy
+release and runs its native, Wasm and installed checks against local Timers
+using Entropy's maintained test suite.
 
 `executor-probe` and `executor-driver` check Platform Runtime's update-root
 completion and initial/post-await trap behavior in a locally installed PocketIC

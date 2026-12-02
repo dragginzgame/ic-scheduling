@@ -29,16 +29,20 @@ case "${1:-}" in
     fi
     ;;
   entropy)
-    stage="$(node qualification/entropy-integration/prepare.mjs "${ENTROPY_SOURCE:?Set ENTROPY_SOURCE to the pinned clean Entropy checkout}")"
+    source="$(cd "${ENTROPY_SOURCE:?Set ENTROPY_SOURCE to an Entropy checkout containing the pinned revision}" && pwd -P)"
+    stage="$(node qualification/entropy-integration/prepare.mjs "$source")"
     build="$PWD/qualification/target/entropy-integration-build"
     installed="$PWD/qualification/target/entropy-installed-build"
-    bash vendor/toko-tooling/scripts/ci/run-nonempty-cargo-test.sh --manifest-path "$stage/Cargo.toml" --target-dir "$build" --workspace --all-features
-    bash vendor/toko-tooling/scripts/ci/run-nonempty-cargo-test.sh --manifest-path "$stage/Cargo.toml" --target-dir "$build" -p ic-entropy-ic --no-default-features --locked
+    export ENTROPY_POCKET_IC_DIRECTORY="${ENTROPY_POCKET_IC_DIRECTORY:-$source/.tools/pocket-ic-managed}"
+    cargo update --manifest-path "$stage/Cargo.toml" --package ic-timers
+    cargo update --manifest-path "$stage/qualification/Cargo.toml" --package ic-timers
+    bash vendor/toko-tooling/scripts/ci/run-nonempty-cargo-test.sh --manifest-path "$stage/Cargo.toml" --target-dir "$build" --workspace --all-features --locked
+    bash vendor/toko-tooling/scripts/ci/run-nonempty-cargo-test.sh --manifest-path "$stage/Cargo.toml" --target-dir "$build" -p ic-entropy --no-default-features --locked
     for features in --all-features --no-default-features; do
-      cargo clippy --manifest-path "$stage/Cargo.toml" --target-dir "$build" -p ic-entropy-ic "$features" --all-targets --locked -- -D warnings
-      cargo clippy --manifest-path "$stage/Cargo.toml" --target-dir "$build" -p ic-entropy-ic "$features" --target wasm32-unknown-unknown --locked -- -D warnings
+      cargo clippy --manifest-path "$stage/Cargo.toml" --target-dir "$build" -p ic-entropy "$features" --all-targets --locked -- -D warnings
+      cargo clippy --manifest-path "$stage/Cargo.toml" --target-dir "$build" -p ic-entropy "$features" --target wasm32-unknown-unknown --locked -- -D warnings
     done
-    cargo build --manifest-path "$stage/qualification/Cargo.toml" --target-dir "$installed" -p entropy-probe --target wasm32-unknown-unknown --release
+    cargo build --manifest-path "$stage/qualification/Cargo.toml" --target-dir "$installed" -p entropy-probe --target wasm32-unknown-unknown --release --locked
     ENTROPY_PROBE_WASM="$installed/wasm32-unknown-unknown/release/entropy_probe.wasm" bash vendor/toko-tooling/scripts/ci/run-nonempty-cargo-test.sh --manifest-path "$stage/qualification/Cargo.toml" --target-dir "$installed" -p entropy-probe --test installed --locked -- --nocapture
     ;;
   archives)

@@ -1,5 +1,17 @@
 # Timers changelog
 
+## [0.46.20] - Unreleased
+
+### 🛠️ Development
+
+- Adopt Toko Tooling 0.47.2 and its release qualification review.
+- Run the released Entropy 0.7.3 buffered lifecycle against candidate Timers
+  without the historical migration patch.
+  [Scheduling #8](https://github.com/dragginzgame/ic-scheduling/issues/8)
+- Lock Platform Runtime and guard 0.23.31 and Metrics 0.30.26 in both
+  Scheduling workspaces. Qualification locks Protocol 0.3.12. The pinned
+  Entropy release supplies its own reviewed dependency graph.
+
 ## [0.46.19] - 2026-11-29
 
 ### 🛠️ Development

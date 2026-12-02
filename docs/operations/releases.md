@@ -5,10 +5,13 @@ The canonical manifests own independent versions and `releases/` owns their note
 Toko owns release sequencing, capture, recovery, explicit staging and atomic push.
 The local hooks own the complete crate-specific gate and source-bound evidence.
 
-Prepare Rust 1.100.0/Wasm, Node, cached dependencies, a PocketIC 16.0.0 server and
-an Entropy repository containing the immutable revision required by its
-qualification adapter.
-Export absolute `POCKET_IC_BIN` and `ENTROPY_SOURCE` paths. Release setup fetches
+Prepare Rust 1.100.0/Wasm, Node, cached dependencies and a PocketIC 16.0.0 server
+for Scheduling. Entropy qualification uses a separate prepared PocketIC 16.1.0
+directory and an Entropy checkout containing the pinned release.
+Export absolute `POCKET_IC_BIN` and `ENTROPY_SOURCE` paths. To select an alternate
+prepared Entropy server directory, export `ENTROPY_POCKET_IC_DIRECTORY`.
+See [Entropy qualification](../../qualification/entropy-integration/README.md).
+Release setup fetches
 both existing lockfiles with `--locked`, installs pinned tools and selects the
 metadata editor selected by `ci/metadata-editor.sh`. Cargo checks preserve the
 invocation's network policy. Recovery admits saved tools and keeps the existing locks.

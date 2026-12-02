@@ -20,9 +20,9 @@ checkout or establish current consumer adoption.
 
 Maintainer clarification: Entropy is a stable integration target; Canic and other
 repositories are being rewritten. Preserve the named requirements, but review
-Canic's eventual API before migration. The [isolated Entropy migration](entropy-integration.md)
-now compiles and passes its existing installed journey against the new provider;
-the Entropy repository itself has not been changed.
+Canic's eventual API before migration. The [Entropy integration](entropy-integration.md)
+qualifies the released consumer and its installed timer lifecycle against the
+local candidate.
 
 | ID | Owner and source | Observed requirement | Authority that stays outside Scheduling |
 | --- | --- | --- | --- |
