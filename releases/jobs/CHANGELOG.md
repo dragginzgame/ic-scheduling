@@ -1,5 +1,16 @@
 # Jobs changelog
 
+## [0.40.4] - Unreleased
+
+### 📚 Documentation
+
+- Add a UTC schedule preview to the repository quick start and link historical
+  Jobs progress evidence at its recorded revision.
+
+### 🛠️ Development
+
+- Lock Metrics 0.30.28 in both workspaces.
+
 ## [0.40.3] - 2026-12-03
 
 ### 🛠️ Development

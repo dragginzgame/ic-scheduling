@@ -46,9 +46,9 @@ dependencies = [
 
 [[package]]
 name = "ic-metrics"
-version = "0.30.27"
+version = "0.30.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6cc3d8db6625bfe90c063d3c5d0a88d65a905fa36f6dbaeca586fe9b4ca8e57"
+checksum = "ed5fcc5b6cf4f93d2c432fbdd27d9ce4303343c3ea086114878948b9db2f0306"
 
 [[package]]
 name = "ic-platform-runtime"

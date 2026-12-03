@@ -9,7 +9,7 @@ Already accepted UTC cron, bounded catch-up and optional features remain in scop
 ## Crates.io completion target
 
 Completed on 2026-11-15: Timers 0.45.9 and Jobs 0.37.9 are published.
-See [qualification and delivery](../evidence/release-candidate.md). The ordered
+See [qualification and delivery](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/release-candidate.md). The ordered
 checklist below records the completed first-release scope. Subsequent releases
 Timers 0.45.10 and Jobs 0.38.0 are also published; schema 7 descriptions below
 refer to Jobs 0.38.0, not the Jobs 0.37.9 artifact. Entropy qualification was

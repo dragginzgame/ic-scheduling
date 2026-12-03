@@ -80,7 +80,7 @@ These are local observations, not remote or installed IC proof.
 ## Later supplier API review — 2026-11-15
 
 Execution, checkpoint and catch-up qualification added after this initial calendar
-observation is recorded in [Jobs progress evidence](jobs-progress.md). The scope
+observation is recorded in [Jobs progress evidence](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/jobs-progress.md). The scope
 statement above describes the earlier calendar-only slice.
 
 The pinned 0.1.0 source exposes `next_from`, `next_after`, forward `iter_from` and

@@ -40,7 +40,7 @@ The prior Runtime 0.23.15 / Protocol 0.3.2 / Testkit 0.107.4 observation remains
 under `target/evidence/platform-02315/`. Standard captured-source gates passed
 that installed journey for both Scheduling delivery batches (0.46.1 / 0.39.1 and the
 compatible-range 0.46.2 / 0.39.2 follow-up). See the
-[verified release record](release-candidate.md).
+[verified release record](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/release-candidate.md).
 
 The older exact-patch blocker described below is resolved by Testkit 0.107.4,
 as supplied in
@@ -115,7 +115,7 @@ The existing installed test assertions are preserved; its Testkit startup now
 uses `ic-testkit::pocket_ic::PocketIcBuilder` directly. No sibling files change.
 The [current adoption evidence](once-provider.md) records supplier identity
 and the earlier blocked attempt. The standard captured-source release gate
-requalified both release groups successfully; see the [delivery record](release-candidate.md).
+requalified both release groups successfully; see the [delivery record](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/release-candidate.md).
 
 ## Original timer migration — 2026-11-15
 

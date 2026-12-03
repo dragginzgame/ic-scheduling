@@ -12,7 +12,7 @@ Testkit 0.111.1's held-reply feature requires Protocol `^0.3.11`. An earlier
 adoption selected 0.3.5, completing the migration beyond
 [Tooling #9 — Admit published Protocol 0.2.7 in Testkit's held-reply fixtures](https://github.com/dragginzgame/ic-tooling/issues/9).
 The current qualification lock selects Runtime and guard 0.23.31, Types 0.21.6,
-Protocol 0.3.12 and optional Metrics 0.30.27. Types and Testkit use compatible
+Protocol 0.3.12 and optional Metrics 0.30.28. Types and Testkit use compatible
 requirements. Runtime owns its exact singleton guard. Testkit's Protocol error
 type remains inside private qualification.
 
@@ -242,7 +242,7 @@ watchdog instruction brackets across three fresh canisters per build, while
 asserting identical callback counts. See the [paired feature-cost evidence](../docs/evidence/metrics-cost.md)
 for values and attribution limits. Lint this probe with an explicit wasm32 target,
 both without default features and with `--features metrics`.
-See [Jobs evidence](../docs/evidence/jobs-progress.md).
+See the [Jobs persistence and composition contract](../docs/design/jobs.md#persistence-and-composition-gate).
 
 The driver also reports instruction samples for synchronous owner control at
 three and 64 declarations. Each operation is bracketed within one update message;

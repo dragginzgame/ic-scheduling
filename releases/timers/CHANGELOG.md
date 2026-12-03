@@ -1,5 +1,17 @@
 # Timers changelog
 
+## [0.46.24] - Unreleased
+
+### 📚 Documentation
+
+- Lead with a Once timer quick start and link historical qualification evidence
+  at its recorded revision.
+
+### 🛠️ Development
+
+- Lock Metrics 0.30.28 in both workspaces. Review Wire 0.34.8 and Logging 0.26.5
+  at the next Entropy qualification repin.
+
 ## [0.46.23] - 2026-12-03
 
 ### 🛠️ Development

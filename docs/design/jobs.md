@@ -13,7 +13,7 @@ The opt-in canister execution adapter binds one retained Once per job. It uses
 explicit SkipLate or bounded CatchUp policy; host-owned checkpoints support
 settled/queued reconstruction, including remaining catch-up work. Coalescing
 is deferred. No custom calendar
-engine is retained. See [progress and execution evidence](../evidence/jobs-progress.md).
+engine is retained. See [progress and execution evidence](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/jobs-progress.md).
 
 ## Current implementation
 
@@ -231,7 +231,7 @@ Installed qualification also restores settled progress ahead of current time
 under both policies. Pause/edit/resume preserves the cursor; no occurrence at or
 before it executes, and future work resumes with the current revision. This
 qualifies that restored-state condition, not a replica clock rollback or heap
-snapshot. See the future-cursor observation in [execution evidence](../evidence/jobs-progress.md).
+snapshot. See the future-cursor observation in [execution evidence](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/jobs-progress.md).
 
 Checkpoint v1 retains the bounded remaining-batch record and represents
 the settled cursor as `Option<u64>`. None means nothing settled; Some(0) means

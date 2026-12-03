@@ -16,7 +16,7 @@ installed local qualification. See [Once evidence](../evidence/once-provider.md)
 [capture retention](../evidence/capture-retention.md). An isolated Entropy migration
 passes its existing installed journey. Actual consumer adoption, Canic integration,
 and production resource budgets are host-owned; the current local lifecycle
-suite passes (see [candidate evidence](../evidence/release-candidate.md)). Historical
+suite passes (see [candidate evidence](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/release-candidate.md)). Historical
 observations below do not establish completion.
 
 Build a small retained-timer service around the two observed consumer workflows, and a separate calendar-aware `ic-jobs` package above it. The [Jobs design](jobs.md) records the current scope and contract. Bind work once, update demand through a capability, and isolate business execution from timer control. Reuse requires proof that a small implementation fits this architecture. Existing modules, signatures and test organization have no presumption of survival.
@@ -313,7 +313,7 @@ The crate release is complete when the Jobs and timer gates in the accepted
 limits have local qualification, and no correctness-critical obligation is
 deferred. Actual consumer adoption and production workload budgets are separate
 from this crate release. The first published rewrite and its qualification are
-recorded in the [delivery evidence](../evidence/release-candidate.md).
+recorded in the [delivery evidence](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/release-candidate.md).
 
 The first implementation review must show a working vertical slice and which old responsibilities it eliminated. “Imported provider,” “ported registry,” or “copied tests” is not redesign progress by itself.
 

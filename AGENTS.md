@@ -21,9 +21,8 @@ Before implementation, follow the paths that apply to the change.
   [qualification guide](qualification/README.md) for the affected checks and limits.
 - **Jobs.** Read the relevant [scheduling contract](docs/design/jobs.md#scheduling-contract)
   and [late execution, overlap and failure](docs/design/jobs.md#late-execution-overlap-and-failure)
-  sections. For checkpoints or recovery, read the [persistence contract](docs/design/jobs.md#persistence-and-composition-gate),
-  [unresolved reconstruction](docs/design/jobs.md#explicit-unresolved-reconstruction),
-  and [progress evidence](docs/evidence/jobs-progress.md). Follow the applicable
+  sections. For checkpoints or recovery, read the [persistence contract](docs/design/jobs.md#persistence-and-composition-gate) and
+  [unresolved reconstruction](docs/design/jobs.md#explicit-unresolved-reconstruction). Follow the applicable
   Timers path when changing the Once adapter's provider contract.
 - **Calendar.** Read the Jobs [scheduling contract](docs/design/jobs.md#scheduling-contract)
   and [Saffron qualification](docs/evidence/calendar-saffron.md#selection-and-contract).

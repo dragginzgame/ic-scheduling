@@ -8,7 +8,7 @@ identical to 0.30.8. Native feature tests, strict native/Wasm lint and the full
 installed suite pass with Runtime 0.23.16 / Testkit 0.108.0. The disabled product
 metadata still excludes Metrics; enabled recording remains inert. The current
 [paired cost observation](metrics-cost.md) and
-[prepared release evidence](release-candidate.md) identify the tested cohort.
+[prepared release evidence](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/release-candidate.md) identify the tested cohort.
 The original 0.45.3 observation follows.
 
 Timers 0.45.3 adds off-by-default `metrics`, using pinned ic-metrics 0.30.8 with
