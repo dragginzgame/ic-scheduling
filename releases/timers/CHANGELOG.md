@@ -1,6 +1,6 @@
 # Timers changelog
 
-## [0.46.24] - Unreleased
+## [0.46.24] - 2026-12-03
 
 ### 📚 Documentation
 
