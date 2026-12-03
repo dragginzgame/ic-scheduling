@@ -730,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "ic-jobs"
-version = "0.40.3"
+version = "0.40.4"
 dependencies = [
  "chrono",
  "ic-metrics",
