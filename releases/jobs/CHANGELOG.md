@@ -1,5 +1,14 @@
 # Jobs changelog
 
+## [0.40.3] - Unreleased
+
+### 🛠️ Development
+
+- Adopt Toko Tooling 0.47.5. Publication verification hooks receive the selected
+  mode and evidence paths, and the installed LOC reporter can rank tracked
+  Markdown.
+- Lock Metrics 0.30.27 in both workspaces and Testkit 0.111.1 in qualification.
+
 ## [0.40.2] - 2026-12-03
 
 ### 📚 Documentation

@@ -1,5 +1,15 @@
 # Timers changelog
 
+## [0.46.23] - Unreleased
+
+### 🛠️ Development
+
+- Adopt Toko Tooling 0.47.5. The installed LOC reporter can rank tracked
+  Markdown, and publication verification hooks receive the selected mode and
+  evidence paths.
+- Lock Metrics 0.30.27 in both workspaces and Testkit 0.111.1 in qualification.
+- Review Wire 0.34.8 and Logging 0.26.4 at the next Entropy qualification repin.
+
 ## [0.46.22] - 2026-12-03
 
 ### 📚 Documentation
