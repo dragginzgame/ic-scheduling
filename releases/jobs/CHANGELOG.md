@@ -1,5 +1,12 @@
 # Jobs changelog
 
+## [0.40.2] - Unreleased
+
+### 📚 Documentation
+
+- Route scheduler, checkpoint and calendar work to the applicable Jobs guidance.
+  [#10 — Separate the Timers and Jobs agent reading paths](https://github.com/dragginzgame/ic-scheduling/issues/10)
+
 ## [0.40.1] - 2026-12-02
 
 ### 🛠️ Development

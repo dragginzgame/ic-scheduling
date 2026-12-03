@@ -1,5 +1,18 @@
 # Timers changelog
 
+## [0.46.22] - Unreleased
+
+### 📚 Documentation
+
+- Route provider work to the applicable Once, watchdog, transport and lifecycle guidance.
+  [#10 — Separate the Timers and Jobs agent reading paths](https://github.com/dragginzgame/ic-scheduling/issues/10)
+
+### 🛠️ Development
+
+- Defer Toko Tooling 0.47.3, Testkit 0.111.1, and Metrics 0.30.27 to the next
+  dependency maintenance pass. Review Wire 0.34.6 and Logging 0.26.4 when
+  repinning the Entropy qualification revision.
+
 ## [0.46.21] - 2026-12-02
 
 ### ✨ Added
