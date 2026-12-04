@@ -1,5 +1,12 @@
 # Scheduling releases
 
+Deploy delivers the current prepared version to GitHub first, then publishes
+that same version of each selected crates.io-eligible package. Private packages
+finish at GitHub. Start the next version when the next batch of work begins. The
+numbered pending changelog entry selects the version before deployment; the
+release command must produce exactly that number. For a Git-delivered tag with
+publication outstanding, resume its publication at the existing version.
+
 The product groups are `timers` and `jobs`; qualification packages never publish.
 The canonical manifests own independent versions and `releases/` owns their notes.
 Toko owns release sequencing, capture, recovery, explicit staging and atomic push.
@@ -16,31 +23,15 @@ both existing lockfiles with `--locked`, installs pinned tools and selects the
 metadata editor selected by `ci/metadata-editor.sh`. Cargo checks preserve the
 invocation's network policy. Recovery admits saved tools and keeps the existing locks.
 
-The standalone renderer replaces the displaced Build 0.73.0 CLI selection,
-resolving
-[Tooling #8 — Supply a released successor for the displaced Cargo release metadata editor](https://github.com/dragginzgame/ic-tooling/issues/8).
-`bash ci/metadata-editor.sh` installs Scheduling's canonical editor selection;
-`bash ci/metadata-editor.sh --check` admits that same selection offline. CI,
-release hooks and qualification callers use this owner for package, version,
-binary and profile. Callers cannot override the selection. The independent
-`node qualification/metadata-editor-check.mjs` fixture exercises real admission
-and rejects missing or mismatched selections without installing replacements.
-Toko's admitted absolute executable selection, bounded-input contract,
-transaction/rollback ownership and independent Cargo graph checks are retained.
-The 2026-11-20 release review found metadata editor 0.1.2 available. The release
-keeps the qualified 0.1.0 selection and defers that optional tooling refresh to
-the next metadata-editor maintenance pass.
+Run `bash ci/metadata-editor.sh` to install the pinned `ic-cargo-metadata`
+editor. Pass `--check` for offline admission. CI, release hooks and qualification
+use that script's package, version, binary and profile. Run
+`node qualification/metadata-editor-check.mjs` to verify that missing or
+mismatched selections refuse without installing replacements.
 
-Runtime compatibility belongs to the package requirement and the selected
-Runtime's own guard, not a Scheduling patch pin. Published Timers 0.46.3 /
-Jobs 0.39.3 requirements admit `^0.23.14`; both development locks now select
-0.23.17. The earlier publication composition checks covered 0.23.14, 0.23.15
-and 0.23.16 with one matching Runtime/guard. Local Testkit 0.109.0 qualification
-uses 0.23.17; it does not replace those registry publication observations.
-Published Timers 0.46.0 is immutable and still requires exactly Runtime 0.23.14;
-published 0.46.1 / 0.46.2 require exactly 0.23.15. Consumers blocked by those pins
-can upgrade to Timers 0.46.3 / Jobs 0.39.3. Registry-only consumers compile for
-native and Wasm with all three qualified Runtime patches and one matching guard.
+Runtime compatibility follows the workspace requirement and Runtime's matching
+guard. See the [historical Runtime compatibility records](https://github.com/dragginzgame/ic-scheduling/blob/55e637a812332aef538e41867066d4e0df3b63f2/docs/operations/releases.md#L34-L43)
+for releases that pinned an exact patch.
 
 For Timers 0.45.10/0.45.11 and Jobs 0.38.0/0.38.1, the maintainer waived the
 Entropy journey. Their release gates require `POCKET_IC_BIN` but not
@@ -101,43 +92,8 @@ corruption and candidate drift followed by recovery. The 2026-11-17 local run
 observed 68.5 seconds for execution and 33.7 seconds for reuse including evidence
 checks. These are stage observations, not an end-to-end delivery speed claim.
 
-Toko Tooling 0.45.0 was adopted through the canonical published-crate exporter
-on 2026-11-18. The real disposable fixture passed cross-group reuse, changed-log
-and missing-proof refusal, candidate drift refusal and restored-evidence recovery.
-It observed 57.8 seconds for execution and 29.0 seconds for reuse on the prepared
-Linux host with cached dependencies/tools and fresh fixture build directories.
-This was local qualification with simulated release metadata and no publication;
-it is not an end-to-end speed comparison. Group metadata, archive dispatch and
-receipt failure fixtures also passed. Logs are `target/adoption-0450-*.log`.
-
-Toko Tooling 0.45.3 qualification on 2026-11-18 used the same
-`node qualification/rust-stage-check.mjs --real` entrypoint on the prepared Linux
-host, with cached tools/dependencies and fresh fixture build directories. Real
-Rust execution, cross-group reuse, changed logs, missing proof, candidate drift
-and restored-evidence recovery all passed. Snapshot/format checks, scope/receipt
-fixtures and the independent metadata-editor admission fixture also passed.
-
-| Tooling | Executed Rust stage | Reused Rust stage |
-| --- | --- | --- |
-| 0.45.0 earlier fixture | 57.8 s | 29.0 s |
-| 0.45.3 fixture | 54.7 s | 24.2 s |
-
-These fixture measurements include wrapper/evidence checks and simulate release
-metadata without publication. The observed reuse difference is about 4.8 seconds;
-the runs have different source/dependency inputs and uncontrolled host contention,
-so this is not an isolated causal benchmark or a predicted delivery saving.
-Raw output remains in `target/adoption-0453-rust-stage.log`.
-
-The next ordinary `timers,jobs` delivery must be compared with completed batch
-`batch-2A5y_bFw` using `make release-batch-summary BATCH=<new-batch>` and retained
-phase timings. The new read-only summary reports that baseline at 598.9 seconds,
-including 538.8 seconds in the two release phases, versus 565.2 seconds for
-`batch-38y4UkXF`. Baseline cache warmth and observed upload package counts are
-unrecorded; both batches recorded one reused admission. The summary is retained
-at `target/adoption-0453-baseline-summary.log`. Record setup, release, publication,
-package count and reuse, plus contention/cache conditions for the next delivery;
-keep hosted CI separate. No 0.45.3 delivery comparison has yet occurred, and the
-available evidence does not establish how much of the prior increase it recovers.
+See the [historical stage timing comparisons](https://github.com/dragginzgame/ic-scheduling/blob/55e637a812332aef538e41867066d4e0df3b63f2/docs/operations/releases.md#L104-L141)
+for earlier fixture and batch observations.
 
 Installed Once, executor, metrics and Entropy journeys continue to execute for
 each applicable release: they consume current source and external runtime inputs,

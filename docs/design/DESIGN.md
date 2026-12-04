@@ -1,23 +1,16 @@
-Status: implemented replacement architecture, 15 November 2026. The first rewrite
-releases were Timers 0.45.9 and Jobs 0.37.9; current releases are 0.46.3 and 0.39.3.
-Scope: Canic management, buffered Entropy and UTC Jobs scheduling; Relay is
-excluded. This document records ownership and design constraints; dated evidence
-records qualification, and consumer adoption remains separate.
+IC Scheduling provides retained Timers and a calendar-aware Jobs scheduler.
+The scope covers Canic management, buffered Entropy and UTC Jobs scheduling.
+Relay is excluded. [Release scope](release-scope.md) records the maintainer's
+capability decisions, and the [grouped changelogs](../../CHANGELOG.md) record
+released versions.
 
-Scope update: the maintainer now requires legacy Timers/Jobs capabilities and
-defers additional proposals. [Release scope](release-scope.md) supersedes earlier
-feature-omission decisions below; preserve the new ownership architecture without
-assuming every removed legacy capability can remain absent.
-
-Implementation note: Once, watchdogs and opt-in metrics are implemented and have
-installed local qualification. See [Once evidence](../evidence/once-provider.md),
-[watchdog evidence](../evidence/watchdog-state.md), [metrics](../evidence/metrics.md),
+The installed suites exercise [Once](../evidence/once-provider.md),
+[watchdogs](../evidence/watchdog-state.md), [metrics](../evidence/metrics.md),
 [control costs](../evidence/control-costs.md) and
-[capture retention](../evidence/capture-retention.md). An isolated Entropy migration
-passes its existing installed journey. Actual consumer adoption, Canic integration,
-and production resource budgets are host-owned; the current local lifecycle
-suite passes (see [candidate evidence](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/release-candidate.md)). Historical
-observations below do not establish completion.
+[capture retention](../evidence/capture-retention.md).
+[Entropy qualification](../../qualification/entropy-integration/README.md)
+runs the released consumer's buffered lifecycle against candidate Timers.
+Consumer adoption and production resource budgets remain host-owned.
 
 Build a small retained-timer service around the two observed consumer workflows, and a separate calendar-aware `ic-jobs` package above it. The [Jobs design](jobs.md) records the current scope and contract. Bind work once, update demand through a capability, and isolate business execution from timer control. Reuse requires proof that a small implementation fits this architecture. Existing modules, signatures and test organization have no presumption of survival.
 
@@ -83,13 +76,14 @@ Use a bounded table and scan for due entries. Three observed declarations do not
 
 # 4 Public contract
 
-The canonical command/result types are in [api.rs](../../crates/ic-timers/src/api.rs);
-binding and handle methods are in
-[provider.rs](../../crates/ic-timers/src/provider.rs). Both binding functions take
-an identity tuple and explicit Lifetime; watchdog binding also takes a positive
-cadence. Once supports Stop, At and completion-relative After results. Both handle
-types support explicit removal subject to settlement guards. Methods use the
-shared Error type. Callbacks have no Send requirement or public control context.
+See [command and result types](../../crates/ic-timers/src/api.rs) and
+[binding and handle methods](../../crates/ic-timers/src/provider.rs). Bindings
+take an identity tuple and explicit lifetime. A watchdog also takes a positive
+cadence. Once supports Stop, At and completion-relative After results. An
+opt-in [retry policy](../../crates/ic-timers/README.md#once-retry-policy) instead
+schedules successors from explicit retry-safe outcomes. Both handle types
+support explicit removal subject to settlement guards. Callbacks have no Send
+requirement or public control context.
 
 **Binding.** Initialization is idempotent for the current live runtime. Binding creates an inactive declaration with the selected lifetime and captures its callback once. Duplicate identity returns `DuplicateIdentity`; it does not return another capability or replace the callback. Consumers bind lazily into their existing optional slot, then call `set`. They must not rebind on every demand update. An unsuccessful bind leaves no entry. Release rejected or detached callback captures outside internal borrows.
 
@@ -99,7 +93,12 @@ shared Error type. Callbacks have no Send requirement or public control context.
 
 **Time.** Public timestamps are absolute nanoseconds. Zero and past timestamps mean eligible on the next dispatch opportunity; they never mean disabled. Translate them to a valid nonzero platform deadline internally. No callback executes inline in `set`. Check additions for overflow. A watchdog with no current deadline starts `KeepCadence` at now plus cadence; otherwise that command preserves the current deadline.
 
-**Commands.** Every successful `set` is an explicit owner decision. While an attempt runs, even a repeated equal demand supersedes its eventual return value. Repeating an equal armed deadline before dispatch does not create another ticket or consume another wake generation. `Inactive` invalidates future eligibility, never claims to undo external effects.
+**Commands.** Every successful `set` is an explicit owner decision. While an
+attempt runs, even a repeated equal demand supersedes its eventual return value.
+Repeating an ordinary armed deadline preserves its ticket. Setting the same
+deadline as a pending Once business retry starts a fresh sequence and invalidates
+the retry ticket. `Inactive` invalidates future eligibility and leaves issued
+effects to the host.
 
 **Errors.** Define small typed errors: uninitialized runtime, duplicate/invalid identity, declaration capacity, stale handle, recovery required, stale recovery token, deadline/counter exhaustion, and terminal provider fault. Validation errors leave scheduling state unchanged. Recoverable transport pressure is deferred internally after admission, rather than ambiguously returned as failed scheduling. A terminal control fault leaves the entry stopped/faulted and exposes that state; document this distinct error postcondition.
 
@@ -114,7 +113,7 @@ Use explicit states: `Inactive`, `Armed(deadline)`, `Running(attempt, override)`
 | Set At while inactive or armed | Retain one current deadline and invalidate any superseded unaccepted ticket |
 | Accept current due ticket | Consume eligibility; enter Running before invoking the factory or polling the future |
 | Set during Running | Replace the single pending owner override; never start a second future |
-| Normal completion with no override | Apply callback Stop or At |
+| Normal completion with no override | Apply the callback successor or advance its opt-in retry policy |
 | Normal completion with override | Apply the latest owner demand, regardless of callback result |
 | Confirmed abandonment | Retire attempt; enter RecoveryRequired; discard pending successor demand |
 | Ordinary set At in RecoveryRequired | Return RecoveryRequired; remain blocked |
@@ -196,7 +195,12 @@ Transport records carry bounded tokens and lifecycle state, not closures. The en
 
 A failed or ambiguous response is not permission to replay. Consult committed ticket/attempt state. If execution may have been accepted, resolve its lifecycle first; Once requires recovery after confirmed abandonment.
 
-The provider uses explicit private constants for declarations, flights, submissions per turn and a one-second delivery retry delay. Installed measurements and pressure tests cover these values; production workload budgets remain host-owned. Full capacity defers work fairly without growing memory. Delivery backoff is transport policy; consumer retries remain consumer policy.
+The provider bounds declarations, flights and submissions per turn. Pressure
+and synchronous submission refusal use a one-second delivery delay. A
+recognized [pre-execution Once rejection](../evidence/once-provider.md#once-delivery-after-asynchronous-refusal)
+defers its reservation for 60 seconds without charging a business attempt.
+Installed pressure tests cover these paths. Production workload budgets and
+business retry safety remain host-owned.
 
 Authenticate self-caller before decoding anything beyond the fixed bounded envelope or touching scheduler state. Reject malformed length, unknown role and stale authority. A private method name is not access control. Do not add Serde/Wire merely to encode a handful of fixed-width token fields.
 
@@ -234,7 +238,7 @@ for the event boundaries, overflow behavior and remaining measurement limits.
 
 # 9 Deletions and controlled reuse
 
-Keep job scheduling and retry policy in Jobs. Timers supports completion-relative
+Keep job occurrence scheduling and its retry policy in Jobs. Timers supports completion-relative
 `OnceNext::After`, opt-in Once backoff for normally returned retry-safe
 failures, explicit lifetimes/removal, immediate watchdog demand through
 `At`, and optional bounded inventory/failure observations. These preserve accepted
@@ -251,27 +255,15 @@ Old tests are a defect catalogue. Turn relevant failures into new black-box acce
 
 # 10 Implementation sequence and hard cut
 
-1. **Freeze the requirement ledger.** Enumerate the three consumer declarations, every call that changes demand, lifecycle paths, external effects and recovery owners. Capture consumer-visible trace fixtures. Identify whether snapshot restore is launch-critical.
+The [original implementation sequence](https://github.com/dragginzgame/ic-scheduling/blob/55e637a812332aef538e41867066d4e0df3b63f2/docs/design/DESIGN.md#10-implementation-sequence-and-hard-cut)
+records the completed rewrite plan. Keep exactly one timer provider in each
+final Wasm. Compare providers using separate artifacts or test deployments.
 
-2. **Implement one vertical Once slice.** Fresh crate, bounded table, one authenticated self-call and one actual async completion. Prove the message boundary and absence of overlap before generalizing capacity.
-
-3. **Prove failure custody.** Add pressure, initial trap, post-await failure and stale response probes. Implement RecoveryRequired and consumer journal reconciliation. Do not continue if executor abandonment cannot be established.
-
-4. **Implement watchdog coalescing.** Prearm in bounded control, isolate synchronous work, hold one outstanding ticket and prove delayed delivery cannot starve it. Test with Entropy's physical request admission.
-
-5. **Add only required Metrics and bounds.** Measure at the declared capacity and exhausted flight limit. Set constants and fault postconditions from evidence.
-
-6. **Migrate real consumers in isolated changes.** Canic binds two callbacks once, updates demand and implements explicit recovery. Entropy binds lazily once and retains its source-generation/backoff rules. Count all migration glue as part of the cost.
-
-7. **Qualify the new Jobs scheduler.** Follow the [Jobs implementation sequence and gates](jobs.md). Qualify calendar calculation independently, then its execution and upgrade behavior on the timer layer. Existing Canic and Entropy behavior does not require adopting Jobs.
-
-8. **Perform the hard cut.** Switch each final Wasm to exactly one provider. Remove old API use, dependencies, features, aliases, fixtures and release paths. Publish only after both consumer suites and lifecycle gates pass.
-
-Do not run old and new timer providers together in one canister as a migration technique. Compare separate artifacts or test deployments.
-
-Preserve business behavior and externally exposed consumer APIs unless a separate explicit contract change is accepted. This includes Canic approval/journal safety and Entropy opt-out, bounded refill and retry behavior. Internal Rust timer APIs deliberately break; provide no permanent compatibility facade. If required for release coordination, a temporary adapter must have one named consumer, a deletion commit and removal before the final gate.
-
-Use an explicitly breaking crate release under the repository's versioning policy. Keep qualification artifacts and lockfiles pinned to that candidate. Reverting a dependency does not reverse already issued business effects; rollback must follow consumer journal semantics.
+Preserve host-owned business rules across provider changes, including Canic
+approval and journal reconciliation and Entropy opt-out, bounded refill and
+source admission. Count integration glue in reduction measurements. Reverting
+a dependency cannot reverse issued business effects. Rollback follows the
+consumer's journal or equivalent durable state.
 
 # 11 Acceptance gates
 
@@ -279,7 +271,7 @@ Each invariant gets a primary proof owner. Native transition tests establish ord
 
 | Gate | Required evidence |
 | - | - |
-| Contract | The pinned Entropy adapter compiles without old timer types; Canic integration is deferred while that repository is rewritten |
+| Contract | The pinned Entropy release compiles with candidate Timers and runs its installed buffered lifecycle. Canic integration is host-owned. |
 | Once precedence | Owner At B during A overrides A's Stop; owner Inactive overrides A's At C; equal repeated commands follow documented precedence |
 | No overlap | Suspended A plus repeated demand never creates B before A settles |
 | Recovery | Initial trap and post-await abandonment produce a current recovery token; ordinary rearm is refused; stale recover/completion cannot mutate state |
@@ -293,7 +285,7 @@ Each invariant gets a primary proof owner. Native transition tests establish ord
 | Trap custody | Installed tests cover submission refusal, reply/reject, work trap, callback trap and cleanup failure with explicit resulting state |
 | Lifecycle | Fresh-runtime upgrade reconstructs demand and unresolved Jobs remain blocked; heap snapshots are outside this release |
 | Ownership | Dependency and Wasm checks establish a single configured provider; interference test exposes foreign writes |
-| Consumer behavior | Timer recovery never authorizes automatic replay; the pinned Entropy adapter preserves opt-out, backoff and retry exhaustion |
+| Consumer behavior | Timer recovery requires explicit reconciliation. The pinned Entropy suite exercises source contention, refill, suspension and resume, upgrade, and reinstall. |
 | Removal | No old scheduler compatibility layer, copied policy family or duplicate provider remains |
 
 Record compiler, dependency locks, simulator/replica version, Wasm hashes and commands beside the gate results. Fault injection belongs in qualification artifacts and must not silently ship enabled.

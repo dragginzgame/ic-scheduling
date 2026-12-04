@@ -16,52 +16,8 @@ Protocol 0.3.12 and optional Metrics 0.30.28. Types and Testkit use compatible
 requirements. Runtime owns its exact singleton guard. Testkit's Protocol error
 type remains inside private qualification.
 
-On 2026-11-24, Toko Tooling 0.46.3 passed snapshot and tool verification.
-With Runtime 0.23.25 and Testkit 0.110.4, the installed executor, Once, Jobs,
-paired metrics and pinned Entropy lifecycle checks passed on PocketIC 16.0.0.
-Local results are in `target/adoption-installed.log` and `target/adoption-entropy.log`.
-
-The Toko Tooling 0.46.0 adoption passed the real Timers-to-Jobs Rust stage
-reuse and evidence refusal checks. The stage runner preserved unset, explicit
-online and explicit offline Cargo modes and refused a stage-injected override.
-The real stage log is `target/toko-0460-rust-stage.log`.
-
-The Runtime 0.23.23 and Toko Tooling 0.45.22 adoption with Metrics 0.30.18 passed the native and Wasm
-composition matrix, the standalone calendar probe, and the installed Once,
-watchdog, Jobs and paired metrics checks on PocketIC 16.0.0. The tooling audit
-found zero discrepancies across 10 Cargo manifests. The local installed check
-log is `target/adoption-04522-platform-02323-installed.log`.
-
-The Runtime 0.23.22 and Toko Tooling 0.45.21 adoption passed native and Wasm
-Clippy, the retained timer consumer checks, and the calendar, installed
-executor, Once, paired metrics and pinned Entropy probes. The rebuilt probes
-retain the previous release's Wasm export sets. Local logs are
-`target/adoption-04521-platform-02322-installed.log` and
-`target/adoption-04521-platform-02322-consumer.log`.
-
-The 2026-11-19 Platform adoption passed host and Wasm checks for the retained
-timer consumer, the installed executor and Once suites, the paired metrics
-probe, and the pinned Entropy lifecycle. The staged Entropy fixture selected
-Runtime, guard and macros 0.23.21 and Protocol 0.3.7. Its PocketIC server was
-16.0.0. Local logs are `target/adoption-platform-02321-installed.log` and
-`target/adoption-platform-02321-consumer.log`.
-
-Local Testkit 0.110.0 / Toko Tooling 0.45.0 adoption on 2026-11-18 passed
-native driver Clippy through the real Rust-stage fixture, installed executor and
-complete Once checks, and the freshly rebuilt pinned Entropy
-`background_refill_and_lifecycle` test with the prepared PocketIC 16.0.0 server.
-Logs are `target/adoption-01100-installed.log` and
-`target/adoption-0450-rust-stage.log`. Testkit's optional managed-server and CLI
-features remain disabled. These are local Linux results, not hosted CI or release
-evidence.
-
-Earlier Testkit 0.109.0 adoption on 2026-11-17 passed native driver Clippy,
-`make check-executor check-once` with the prepared PocketIC 16.0.0 server,
-and the freshly rebuilt pinned Entropy `background_refill_and_lifecycle` test.
-The complete Once run includes Jobs upgrade/recovery, retry and catch-up cases.
-Logs are retained under `target/testkit-01090-*.log`. This is local Linux evidence;
-hosted macOS validation and deployment remain separate. The optional Testkit
-managed-server feature is not enabled by these callers.
+See the [historical supplier adoption results](https://github.com/dragginzgame/ic-scheduling/blob/55e637a812332aef538e41867066d4e0df3b63f2/qualification/README.md#L19-L63)
+for older qualification runs.
 
 Runtime requirements admit compatible 0.23 patches from 0.23.21. Run
 `node qualification/runtime-composition-check.mjs` from the repository root when
@@ -270,6 +226,6 @@ acceptance. The 10-nanosecond cadence is a simulator stress setting only.
 `node qualification/release-check.mjs` qualifies actual public selection refusals,
 all standard increment calculations, and each group's metadata transaction,
 including qualification lock synchronization and preservation of the other group.
-It uses the pinned prepared IC Build metadata editor and creates only ignored
+It uses the pinned standalone `ic-cargo-metadata` editor and creates only ignored
 transaction fixtures; it never pushes, tags or publishes. Run `make qualify` for
 the complete local release gate, with prepared `POCKET_IC_BIN` and `ENTROPY_SOURCE`.

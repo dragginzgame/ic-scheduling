@@ -6,14 +6,10 @@ Fixed-rate intervals are available through `Schedule::fixed_rate`; they share
 the existing off-by-default feature boundary and execution policies. Calendar
 calculation remains exclusively Saffron's responsibility.
 
-Status: implemented UTC scheduler, 2026-11-15. The first rewrite was published
-as 0.37.9; published 0.38.0 has the unified schema-7 checkpoint API. The maintainer explicitly selected
-Saffron and UTC, superseding the earlier named-zone and seconds-dialect scope.
 The opt-in canister execution adapter binds one retained Once per job. It uses
-explicit SkipLate or bounded CatchUp policy; host-owned checkpoints support
-settled/queued reconstruction, including remaining catch-up work. Coalescing
-is deferred. No custom calendar
-engine is retained. See [progress and execution evidence](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/jobs-progress.md).
+explicit SkipLate or bounded CatchUp policy. The unified [checkpoint v1 contract](#persistence-and-composition-gate)
+supports settled and queued reconstruction, including remaining catch-up work.
+See [historical progress and execution evidence](https://github.com/dragginzgame/ic-scheduling/blob/f314881d14a7af33639238c83def68ee9736b692/docs/evidence/jobs-progress.md).
 
 ## Current implementation
 
@@ -177,7 +173,7 @@ discards any remaining catch-up batch and pending retry. Repeated cancellation s
 pause and edit return Cancelled. Checkpoint restoration preserves the terminal
 state. This does not remove the retained timer registration or release its captures.
 
-Jobs 0.37.9 requires an explicit RetryPolicy when binding or restoring. NONE
+Jobs requires an explicit RetryPolicy when binding or restoring. NONE
 disables retries. Only Outcome::RetryableFailure permits repeating the occurrence's
 effects after a normal return; ExpectedFailure remains final settlement. The
 positive total-attempt budget includes the initial attempt. Delays double from
@@ -282,16 +278,7 @@ Saffron search has no resumable work budget; a result horizon does not bound its
 internal work. Calculation and preview must not borrow timer
 state across consumer code.
 
-## Implemented sequence and continuing acceptance gates
-
-1. Freeze the cron dialect, date range and policies with executable examples.
-   Implement and test pure next-occurrence calculation and preview first.
-2. Qualify Saffron on the target Wasm runtime. Pin dependencies, document updates
-   and measure binary/instruction cost.
-3. Bind one async job through Once; prove occurrence identity, schedule updates,
-   pause/resume, no overlap and failure custody.
-4. Add host persistence and qualify upgrades with overdue and unresolved work.
-5. Add bounded catch-up and multi-job pressure tests; measure the declared limits.
+## Acceptance gates
 
 Required calendar fixtures include leap years and century exceptions, short
 months, monthly 31st versus last-day rules, weekday combinations, nth weekdays,

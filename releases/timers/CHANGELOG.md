@@ -1,5 +1,19 @@
 # Timers changelog
 
+## [0.46.25] - Unreleased
+
+### 📚 Documentation
+
+- Keep current design and qualification guidance in the maintained guides and
+  link completed rollout and test evidence at their recorded revisions.
+
+### 🛠️ Development
+
+- Adopt Toko Tooling 0.47.7 and require the selected release version to match
+  its prepared changelog entry.
+- Retain the shipped Entropy fixture's dependency graph. Review its Wire and
+  Logging selections at the next Entropy qualification repin.
+
 ## [0.46.24] - 2026-12-03
 
 ### 📚 Documentation

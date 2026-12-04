@@ -2,86 +2,23 @@
 
 See the [qualification guide](../../qualification/README.md) for current commands.
 
-## Implemented boundary
+## Installed behavior
 
-On wasm32, initialize is idempotent for the live heap. bind_once retains a
-non-Send callback factory under bounded owner/group/name components. Once exposes
-set, status and recover. Native builds expose common types and test the private
-state/binding layers, without offering a fake platform scheduler.
+The provider uses the [public timer contract](../design/DESIGN.md#4-public-contract),
+[Once recovery transitions](../design/DESIGN.md#5-once-state-and-uncertainty)
+and [authenticated transport](../design/DESIGN.md#7-message-boundaries-and-transport).
+The installed suite exercises callback isolation, stale dispatch rejection,
+owner precedence, initial and post-await traps, held-flight pressure,
+low-cycle submission deferral, and fresh-runtime deadline reconstruction.
 
-Global-timer control reserves bounded flight records before sending self-calls.
-No consumer callback runs in that message. Dispatch authenticates self-caller
-before decoding exactly 16 bytes: initialization canister version and checked
-flight sequence, both little-endian u64. Pending flight lookup supplies declaration
-and ticket authority; incoming bytes cannot directly choose a callback slot.
-A normal upgrade changes the initialization version; the stale-message fence
-is implemented but upgrade delivery remains unqualified. Snapshot restore remains
-unsupported. Handles and closures are volatile and must be rebound by the host.
+Run `make check-once POCKET_IC_BIN=/absolute/path/to/pocket-ic` with the
+prepared server and local loopback access. The
+[qualification guide](../../qualification/README.md) lists focused scenarios
+and their limits. Installed results are local observations.
 
-Factory acceptance precedes user code, outside table/flight borrows. Initial
-factory traps roll back the work message; the earlier flight record remains and
-its rejection blocks the still-current ticket for explicit recovery without
-calling the factory again. Post-await runtime cleanup abandons the accepted
-attempt. Ordinary rearming is refused until owner reconciliation supplies the
-current recovery token. A rejection alone never retires a still-Running future:
-that situation faults the provider. Unexpected task cancellation also faults it.
-
-Submission refusal/preflight insufficiency preserves eligibility and backs off;
-it is not treated as accepted work. This path is implemented but not yet fault-
-injection qualified. Public control errors distinguish validation/recovery errors
-from terminal provider faults; the latter stop further dispatch and report Faulted.
-Owner commands and callback successors remain separate from business effects.
-
-Provisional, unmeasured bounds: 64 retained declarations, 8 simultaneous flights,
-4 submissions per control turn, 1-second pressure/refusal retry. A rotating scan
-and duplicate-flight suppression avoid a second scheduling queue. These numbers
-are not advertised production capacity or latency guarantees.
-
-Cargo links identity is ic-timers-global-timer (matching the old provider's
-singleton identity), preventing co-linking incompatible versions. The installed
-Wasm was inspected for exactly one canister_global_timer and the expected
-canister_update __ic_scheduling_once export. Previous platform timer values are
-checked against the provider's observation; foreign writes fault the provider.
-This detection does not prove exclusive ownership against arbitrary host code.
-
-## Installed outcomes
-
-Five fixture scenarios passed:
-
-1. At(0) does not execute inline; isolated work awaits a real echo call and stops.
-2. Initial factory trap leaves RecoveryRequired, with no committed callback start.
-3. Post-await trap leaves RecoveryRequired, with a committed start but no finish.
-4. During the await, repeated owner Inactive defeats callback At(0).
-5. During the await, repeated owner At(0) defeats callback Stop and produces one
-   later attempt after settlement, not overlapping work.
-
-Both abandonment scenarios refuse ordinary rearm, accept explicit recovery to
-Inactive, and subsequently complete a freshly armed attempt. External dispatch
-calls are rejected. Native core/binding tests (10) pass. Native/Wasm Clippy,
-Wasm Rustdoc, fixture/driver Clippy and formatting checks pass.
-
-Reproduce installed checks using a separately prepared server:
-
-```sh
-make check-once POCKET_IC_BIN=/absolute/path/to/pocket-ic
-```
-
-The server needs local loopback access. No check downloads a server. Run native
-checks with cargo test -p ic-timers --lib --locked --offline; use
-cargo clippy -p ic-timers --target wasm32-unknown-unknown --locked --offline -- -D warnings
-for the actual provider. The platform API is wasm32-only, so native documentation
-alone does not cover it.
-
-Compiler: Rust 1.100.0 (0ef1bc386 2026-11-09). Platform Runtime =0.22.5,
-PocketIC client/server 16.0.0. Product and qualification locks select thiserror
-2.0.18 for the same tested runtime graph; PocketIC 16.0.0 requires that exact
-version. No direct thiserror dependency was added to product code.
-
-Recorded tested Wasm (before subsequent documentation-only edits):
-905859887700493cff6aa2773bc2fd5eba262413066e7976f4182d1f818bc80f.
-Product lock: 173b63045f39ff598c4c454f7806fde0114da3e45108a39d51f9d194a949d054.
-Qualification lock: 89cc6423f8aefb118d36fdb0eee2f51605d7a10f330460f245d293374514eb93.
-Server identity is recorded in the [executor prerequisite](executor-probe.md).
+The [original Once qualification record](https://github.com/dragginzgame/ic-scheduling/blob/55e637a812332aef538e41867066d4e0df3b63f2/docs/evidence/once-provider.md#implemented-boundary)
+retains the first provider slice, its compiler and dependency selections,
+and the tested Wasm digest.
 
 ## Once delivery after asynchronous refusal
 

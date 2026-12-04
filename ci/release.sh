@@ -38,6 +38,13 @@ case "${1:-}" in
     ;;
   version|files) bash "$shared/cargo-release-group.sh" "$1" "$group" ;;
   preflight)
+    awk -v version="${RELEASE_VERSION:?}" '/^## / {
+        found = ($0 == "## [" version "]" || $0 == "## [" version "] - Unreleased")
+        exit
+    } END { exit !found }' "releases/$group/CHANGELOG.md" || {
+        echo "Expected a prepared changelog entry for $RELEASE_VERSION in the selected ledger." >&2
+        exit 1
+    }
     bash "$shared/cargo-release-group.sh" check-graph "$group"
     test "$(git rev-parse HEAD)" = "${RELEASE_SOURCE:?}"
     test -z "$(git status --porcelain)"
