@@ -1,6 +1,6 @@
 # Jobs changelog
 
-## [0.40.5] - Unreleased
+## [0.40.5] - 2026-12-04
 
 ### 📚 Documentation
 
